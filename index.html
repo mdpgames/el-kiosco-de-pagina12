@@ -2852,11 +2852,20 @@ const APP = (() => {
     app, userId: app ? user : null, cfg: one('cfg') === '1', hoy,
     fecha: app ? date : hoy(),
     enIframe: window.self !== window.top,
-    ORIGEN: 'https://keen-alfajores-9c13b3.netlify.app',
+    // webs de la App autorizadas; las mismas van en vercel.json (frame-ancestors) y runtime-config.json (appOrigins)
+    ORIGENES: ['https://juegos.pagina12.com.ar', 'https://keen-alfajores-9c13b3.netlify.app'],
     URL_ASOCIATE: 'https://www.pagina12.com.ar/socios/'
   };
 })();
 const P12 = {
+  // Manda un mensaje a la web autorizada que abrió el juego. Si no se puede saber cuál es, a todas las autorizadas:
+  // el navegador lo entrega solo a la que coincide con la página de afuera. Nunca '*'.
+  aLaApp(msg) {
+    if (!APP.enIframe) return;
+    let padre = '';
+    try { const ao = location.ancestorOrigins; padre = ao && ao.length ? ao[0] : new URL(document.referrer).origin; } catch (e) {}
+    for (const o of APP.ORIGENES.includes(padre) ? [padre] : APP.ORIGENES) try { window.parent.postMessage(msg, o); } catch (e) {}
+  },
   // Debug (botones de prueba en Configuración): solo en la PC de desarrollo, en GitHub Pages y en el HTML único abierto como archivo, nunca en la versión de Página/12
   // Ahora se ve en cualquier lugar donde se suba (protos, generaciondigitalgames.com, HTML único) y se apaga solo en la versión de Página/12:
   // dentro de la App (date + userId), en pagina12.com.ar o en los proyectos de Vercel p12*.vercel.app
@@ -2880,19 +2889,19 @@ const P12 = {
   resultado(contracts) {
     if (DEBUG_SCOPE.active) return;
     const msg = { Medal: contracts.medal, contracts };
-    if (APP.enIframe) try { window.parent.postMessage(msg, APP.ORIGEN); } catch (e) {}
+    this.aLaApp(msg);
     if (TEST || this.prueba) console.log('[P12] resultado', msg);
   },
   // Después del resultado: pide a la App que muestre su pantalla, aunque ese resultado ya lo tuviera.
   verResultados() {
     if (DEBUG_SCOPE.active) return;
-    if (APP.enIframe) try { window.parent.postMessage({ show: 'results' }, APP.ORIGEN); } catch (e) {}
+    this.aLaApp({ show: 'results' });
   },
   // Aviso a la App (HUB) de que se abrió Aventura, sin progreso ni datos de la persona. Uno por cada entrada desde el inicio: la App descarta los repetidos.
   aventura() {
     if (DEBUG_SCOPE.active) return;
     const msg = { type: 'P12_ADVENTURE_ENTER', mode: 'adventure' };
-    if (APP.enIframe) try { window.parent.postMessage(msg, APP.ORIGEN); } catch (e) {}
+    this.aLaApp(msg);
     if (TEST || this.prueba) console.log('[P12] aventura', msg);
   },
   // eventos internos: solo se anotan en la consola de prueba (a la App van el resultado de la Partida del día y la entrada a Aventura)

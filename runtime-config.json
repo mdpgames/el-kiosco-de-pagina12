@@ -1,6 +1,7 @@
 {
   "gameId": "p12kiosco",
   "appOrigin": "https://keen-alfajores-9c13b3.netlify.app",
+  "appOrigins": ["https://juegos.pagina12.com.ar", "https://keen-alfajores-9c13b3.netlify.app"],
   "apiBaseUrl": "https://paneljuegos.vercel.app/api",
   "debug": { "showUrlParameters": false }
 }

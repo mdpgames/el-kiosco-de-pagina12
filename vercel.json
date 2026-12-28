@@ -9,7 +9,7 @@
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "frame-ancestors 'self' https://keen-alfajores-9c13b3.netlify.app" }
+        { "key": "Content-Security-Policy", "value": "frame-ancestors 'self' https://juegos.pagina12.com.ar https://keen-alfajores-9c13b3.netlify.app" }
       ]
     }
   ]
