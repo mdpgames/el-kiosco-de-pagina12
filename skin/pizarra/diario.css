@@ -82,7 +82,7 @@
 #modal .premio .puntaje{display:grid;justify-items:center;gap:.15em;line-height:1.2}
 #modal .premio .puntaje span:first-child{font:700 .94em/1.1 Oswald,sans-serif!important;
  text-transform:uppercase;letter-spacing:.13em;color:var(--rojo)!important}
-#modal .premio .puntaje b{font:400 2.68em/1.18 'Alfa Slab One',Georgia,serif!important;letter-spacing:.028em}
+#modal .premio .puntaje b{font:400 2.25em/1.18 'Alfa Slab One',Georgia,serif!important;letter-spacing:.028em}
 #modal .premio .puntaje span:last-child{font:800 1em/1.2 Satoshi,sans-serif!important}
 #modal .card:has(>.impreso) :is(.desglose,.semana){width:100%;margin:.44em 0 0!important;font-size:1em!important}
 #modal .card:has(>.impreso) :is(.desglose,.semana)>div{

@@ -4247,19 +4247,23 @@ const IMPRENTA = (() => {
       <div class="noticia"><strong>${titular}</strong><img alt="" src="${SPR(pieza || 'diario')}"></div>
       <div class="pie-tapa"><small class="pre">El kiosco abre en</small><b class="num"></b></div>`;
   }
-  // El contenido es el de siempre: medalla, puntos y de dónde salen. Los récords no van en esta hoja.
+  // Medalla, puntos y de dónde salen. El número grande es el mismo que recibe la App (score): los puntos de la partida
+  // más el bonus por medalla. Al terminar, el desglose muestra el bonus en su propio renglón; al volver a entrar va solo el total.
+  const miles = n => Number(n).toLocaleString('es-AR');
   function resultado({ titulo, dia: d, puntos, medalla, desglose = '', extra = '', btns, vivo = false }) {
+    const bonus = DIA.bonus(medalla);
+    if (bonus && desglose) desglose += `<div><span>Bonus por medalla</span><b>+${miles(bonus)}</b></div>`;
     return `${cabecera(d, titulo)}
       <div class="body">
         <div class="premio"${vivo ? ' id="rRow"' : ''}>
           ${medalla ? DIA.medalHTML(medalla, false) : ''}
-          <div class="puntaje"><span>Puntos</span><b class="v"${vivo ? ' id="rScore"' : ''}>${puntos}</b></div>
+          <div class="puntaje"><span>Puntos</span><b class="v"${vivo ? ' id="rScore"' : ''}>${miles(puntos + bonus)}</b></div>
         </div>
         ${desglose && `<div class="desglose">${desglose}</div>`}
         ${extra}<div class="btns">${btns}</div>
       </div>`;
   }
-  return { fecha, portada, resultado };
+  return { fecha, miles, portada, resultado };
 })();
 
 // Asociate de prueba: animación de bienvenida
@@ -6556,7 +6560,7 @@ function starsFor() {
 }
 function resultCard(title, secondsLeft, score, extra, btns, won, earnedStars = 0) {
   if (G.mode === 'dia') return IMPRENTA.resultado({ titulo: title, dia: G.L.fecha || DIA.fecha(), puntos: won ? G.score : score, medalla: G.medal, extra: extra || '', btns, vivo: true,
-    desglose: won ? `<div><span>Puntos por ventas</span><b>${score}</b></div>
+    desglose: won ? `<div><span>Puntos por ventas</span><b>${IMPRENTA.miles(score)}</b></div>
       <div><span>Tiempo restante · ${secondsLeft} s × 2</span><b id="rBonus">+${secondsLeft * 2}</b></div>` +
       (G.pen ? `<div><span>Pistas: ${G.pen / 100} × −100</span><b>−${G.pen}</b></div>` : '') : '' });
   return `<div class="sign"><h1>${title}</h1><div class="sub">Nivel ${G.n}</div></div><div class="body">
@@ -8614,7 +8618,8 @@ const DIA = (() => {
   }
 
   const terminadas = () => S.jugadas.filter(j => j.medal);
-  const valor = j => j.puntos + BONUS[j.medal];
+  const bonus = m => BONUS[m] || 0;
+  const valor = j => j.puntos + bonus(j.medal);
   const mejor = () => terminadas().reduce((a, j) => !a || valor(j) > valor(a) ? j : a, null);
   const contracts = j => ({ medal: j.medal, score: valor(j), points: j.puntos, moves: j.movimientos });
   // Mejores puntajes (puntos sin bonus): del día y de siempre
@@ -8831,9 +8836,7 @@ const DIA = (() => {
     S = load();
     const j = mejor() || S.jugadas[S.jugadas.length - 1]; if (!j) return;
     const nota = S.fecha === APP.hoy() ? '<p>Ya jugaste hoy. Mañana hay una partida nueva.</p>' : '';
-    const mejorPuntaje = records().siempre.puntos;
-    modal(IMPRENTA.resultado({ titulo: 'Tu resultado', dia: S.fecha, puntos: j.puntos, medalla: j.medal, btns: endButtons(),
-      extra: (mejorPuntaje ? `<p>Tu mejor puntaje: ${mejorPuntaje}</p>` : '') + nota }));
+    modal(IMPRENTA.resultado({ titulo: 'Tu resultado', dia: S.fecha, puntos: j.puntos, medalla: j.medal, btns: endButtons(), extra: nota }));
   }
   // debug: vuelve a habilitar las partidas de hoy
   function cancelPending() {
@@ -8845,7 +8848,7 @@ const DIA = (() => {
   }
   function reset() { cancelPending(); PROC.cancelGeneration?.(); S = { fecha: fecha(), jugadas: [] }; lastResult = null; store(); }
   function resetRecords() { STATE.remove(RKEY); }
-  return { fecha, otraConAnuncio, play, begin, guard, beforeMove, saveStatus, onSaveStatus, get loading() { return loadingDay; }, homeStatus, started, done, guardar, stats, cargar, endButtons, left, acceso, reset, resetRecords, records, medalHTML, resultData, verResultado, adapt, cancelPending,
+  return { fecha, otraConAnuncio, play, begin, guard, beforeMove, saveStatus, onSaveStatus, get loading() { return loadingDay; }, homeStatus, started, done, guardar, stats, cargar, endButtons, left, acceso, reset, resetRecords, records, bonus, medalHTML, resultData, verResultado, adapt, cancelPending,
     jugadas: () => (S = load()).jugadas, get note() { return note; } };
 })();
 
