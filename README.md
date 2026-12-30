@@ -1,4 +1,4 @@
-# El kiosco de Página/12 · 0.15.7
+# El kiosco de Página/12 · 0.15.8
 
 Versión oficial de trabajo del 30/12/2026. Aventura tiene 80 niveles en ocho barrios. El Diario propone un tablero común por fecha. Abrí [el HTML único](Kiosco-0.15.4.html) para jugar sin conexión.
 
@@ -73,7 +73,7 @@ node scripts/release.cjs --images "../PARA EL CMS/tutorial"
 
 La salida en `../entregas/` incluye el sitio, el HTML único, los siete pasos del CMS y el ZIP con su comprobante SHA-256. Las ejecuciones adicionales usan otra carpeta para preservar las anteriores. Para comprobar el HTML único que está junto a este README usá `node scripts/browser-check.cjs --phase=aventura --standalone --smoke`.
 
-Consultá el [informe de balance](../documentos/2026-12-21_dificultad-y-tiempos.md), la [integración de la App](../documentos/2026-12-30_entrega-cms-0.15.7.md) y la [guía de recuperación](../old/LEEME.md).
+Consultá el [informe de balance](../documentos/2026-12-21_dificultad-y-tiempos.md), la [integración de la App](../documentos/2026-12-30_entrega-cms-0.15.8.md) y la [guía de recuperación](../old/LEEME.md).
 
 ## Repo y publicación
 
@@ -82,6 +82,10 @@ Consultá el [informe de balance](../documentos/2026-12-21_dificultad-y-tiempos.
 - Antes de seguir trabajando en otra computadora: apuntar `origin` a este repo y bajar lo último (`git pull --rebase`).
 
 ## Registro de cambios
+
+### 30/12/2026: carteles debajo del tablero (0.15.8)
+
+- En vertical, los carteles de obstáculos arrancan donde termina el tablero de Puntos y Tiempo (`--bajo-hud`, medido en `medirBoca`). Antes la posición era fija y en ventanas angostas el primero tapaba el borde.
 
 ### 30/12/2026: la App vuelve a registrar la partida (0.15.7)
 

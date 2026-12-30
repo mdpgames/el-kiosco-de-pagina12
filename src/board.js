@@ -323,6 +323,9 @@ function medirBoca(rows, wide) {
     h = Math.max(h, Math.min(tope, w * .8));
   } else {
     let fin = 0;
+    // Los carteles de obstáculos arrancan justo debajo del tablero de Puntos y Tiempo, mida lo que mida.
+    const hud = $('#game>.hud');
+    if (hud?.offsetHeight) game.style?.setProperty?.('--bajo-hud', hud.offsetTop + hud.offsetHeight + 3 + 'px');
     document.querySelectorAll('#game>.hud,#game>.tips').forEach(p => { if (p.offsetHeight) fin = Math.max(fin, p.offsetTop + p.offsetHeight); });
     pie = gw * (G.mode === 'tut' ? .21 : rows > 5 ? .265 : .3147);
     const libre = gh - pie - fin - 16;

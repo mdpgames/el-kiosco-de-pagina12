@@ -433,6 +433,7 @@ html:not([data-motion=reduced]) #app button:enabled:active{scale:.965}
   background:var(--papel-oscuro);background-blend-mode:multiply;
   clip-path:polygon(2% 0,98% 0,98% 22%,100% 22%,100% 78%,98% 78%,98% 100%,2% 100%,2% 78%,0 78%,0 22%,2% 22%)}
 @media not ((orientation:landscape) and (min-width:480px)) {
+  #app#app#app #game>.tips:has(>.varios){top:var(--bajo-hud,38cqw)!important}
   #app#app#app #game>.tips>.varios .rule-copy{gap:.14em}
   #app#app#app #game>.tips>.varios .fr{padding:.2em .8em .28em;line-height:1.16!important}
 }

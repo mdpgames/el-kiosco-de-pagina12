@@ -78,7 +78,7 @@ html.g3d #board .shelf.rear::before,html.g3d #board .shelf.rear2::after{display:
 </style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kiosco</title>
-<meta name="application-version" content="0.15.7">
+<meta name="application-version" content="0.15.8">
 <link rel="preload" href="fonts/alfa-slab-one-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/oswald-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css">
@@ -2685,7 +2685,7 @@ const TUTORIAL_COPY = (() => {
     { n: 7, key: 'lives', title: 'Vidas en Aventura', text: 'Tenés 3 vidas. Perdés 1 si no ganás un nivel o si salís a medias. A las 00:00 recuperás todas.', sceneTitle: '3 vidas', alt: 'Tres corazones y la frase Todas a las 00:00.' }
   ];
   const freeze = value => { if (value && typeof value === 'object') { Object.values(value).forEach(freeze); Object.freeze(value); } return value; };
-  return freeze({ version: '0.15.7', rules, mechanics, steps });
+  return freeze({ version: '0.15.8', rules, mechanics, steps });
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = TUTORIAL_COPY;
 
@@ -4639,6 +4639,9 @@ function medirBoca(rows, wide) {
     h = Math.max(h, Math.min(tope, w * .8));
   } else {
     let fin = 0;
+    // Los carteles de obstáculos arrancan justo debajo del tablero de Puntos y Tiempo, mida lo que mida.
+    const hud = $('#game>.hud');
+    if (hud?.offsetHeight) game.style?.setProperty?.('--bajo-hud', hud.offsetTop + hud.offsetHeight + 3 + 'px');
     document.querySelectorAll('#game>.hud,#game>.tips').forEach(p => { if (p.offsetHeight) fin = Math.max(fin, p.offsetTop + p.offsetHeight); });
     pie = gw * (G.mode === 'tut' ? .21 : rows > 5 ? .265 : .3147);
     const libre = gh - pie - fin - 16;

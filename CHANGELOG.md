@@ -1,3 +1,7 @@
+**0.15.8 · 30/12/2026 · Carteles debajo del tablero**
+
+- Arreglado: en ventanas angostas, el primer cartel de obstáculos tapaba el borde de abajo del tablero de Puntos y Tiempo.
+
 **0.15.7 · 30/12/2026 · La App vuelve a registrar la partida**
 
 - Arreglado: desde la 0.15.5 la App no registraba la Partida del día. Su ficha exige el campo `points`, que el juego había dejado de mandar. Vuelve a salir, con el mismo número que `score`: el puntaje final con el bonus por medalla (ticket #35).
