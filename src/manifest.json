@@ -1,0 +1,29 @@
+{
+  "runtime": [
+    "tutorial-content.js",
+    "setup.js",
+    "state.js",
+    "diagnostics.js",
+    "accessibility.js",
+    "clock.js",
+    "resume.js",
+    "lives.js",
+    "guidance.js",
+    "board.js",
+    "scrolling.js",
+    "audio.js",
+    "effects.js",
+    "hint-search.js",
+    "hint-runtime.js",
+    "flow.js",
+    "belt.js",
+    "campaign.js",
+    "journey.js",
+    "adventure.js",
+    "daily-save.js",
+    "daily.js",
+    "ui.js",
+    "reaction-test.js",
+    "timing-study.js"
+  ]
+}

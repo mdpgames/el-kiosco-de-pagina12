@@ -1,0 +1,19 @@
+{
+  "name": "el-kiosco-de-pagina12",
+  "version": "0.15.6",
+  "releaseDate": "2026-12-30",
+  "private": true,
+  "description": "Juego web Kiosco: fuentes reproducibles y pruebas de regresión.",
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "check": "node scripts/build.cjs --check",
+    "test": "node --test tests/*.test.cjs",
+    "test:browser": "node scripts/browser-check.cjs --phase=aventura --smoke",
+    "test:final": "node scripts/browser-check.cjs --phase=aventura",
+    "release:local": "node scripts/release.cjs",
+    "audit:timing": "node scripts/fit-timing.cjs --check && node scripts/clock-sensitivity.cjs && node scripts/alternative-routes.cjs",
+    "audit:levels": "node scripts/timed-campaign.cjs --check",
+    "dev": "node scripts/serve.cjs"
+  },
+  "engines": { "node": ">=18" }
+}
