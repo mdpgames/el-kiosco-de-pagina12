@@ -1,3 +1,12 @@
+**0.15.7 · 30/12/2026 · La App vuelve a registrar la partida**
+
+- Arreglado: desde la 0.15.5 la App no registraba la Partida del día. Su ficha exige el campo `points`, que el juego había dejado de mandar. Vuelve a salir, con el mismo número que `score`: el puntaje final con el bonus por medalla (ticket #35).
+- Quien jugó hoy y no quedó registrado puede recuperarlo: Partida del día → **Ver estadísticas**. Si toca antes de los 5 segundos que exige la App, el juego espera y lo manda después.
+- El no Asociado que ganó los 10 niveles entra a Aventura y los rejuega. El cartel de Asociate sale al tocar un nivel del 11 en adelante.
+- Se quitó el texto de abajo de Aventura en el inicio.
+- Los carteles de obstáculos de la Partida del día tienen el mismo marco que el tablero de Puntos y Tiempo.
+- Los botones del final son los mismos en la App y en el link directo, sin Inicio. En "Tu resultado", el botón se llama **Volver**.
+
 **0.15.6 · 30/12/2026 · Menú principal y selección de niveles más fluidos**
 
 - En un celular lento simulado (procesador 4 veces más lento), abrir el mapa pasó de unos 1.100 a 260 ms, y deslizarlo de 35 a 57 cuadros por segundo. Los primeros segundos del inicio pasaron de 31 a 46.

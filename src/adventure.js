@@ -588,7 +588,9 @@ PROC = (() => {
     const cambio = armarMapa(previous);
     if (!preview && mapN && S.n > mapN) SND.play('nivel-desbloquea', { delay: .3 }); mapN = S.n;
     show('#map'); VIDAS.pintar();
-    MAP_SCROLL.place(box, box.querySelector('.journey-barrio[data-current]'), previous);
+    // el no Asociado que ya ganó los niveles para todos llega a rejugar: el mapa abre en esos niveles, no en los candados
+    const abiertos = S.n <= MAX && !avLibre(S.n) ? box.querySelector('.journey-barrio:has(.lvl.done)') : null;
+    MAP_SCROLL.place(box, abiertos || box.querySelector('.journey-barrio[data-current]'), previous);
     if (!preview) prepare();
     return cambio;
   }

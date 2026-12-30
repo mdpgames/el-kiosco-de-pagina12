@@ -228,7 +228,7 @@ function modal(html) {
     if (G && G.proc) {
       // en el modo procedural, el nivel actual siempre sale del modelo (puede tener más tiempo tras perder)
       if ((a === 'next' || a === 'retry') && !VIDAS.hay()) return VIDAS.sinVidas();
-      if (a === 'next') { if (DBG.mapa || (DBG.todos && G.n !== PROC.S.n)) PROC.replay(G.n + 1); else PROC.play(); } else if (a === 'retry') retryLevel(); else PROC.map();
+      if (a === 'next') { if (DBG.mapa || (DBG.todos && G.n !== PROC.S.n) || !avLibre(PROC.S.n)) PROC.replay(G.n + 1); else PROC.play(); } else if (a === 'retry') retryLevel(); else PROC.map();
       return;
     }
     if (a === 'next') startLevel(G.n + 1); else if (a === 'retry') retryLevel(); else { buildMap(); show('#map'); }

@@ -79,10 +79,12 @@ const DIA = (() => {
     if (st.partida_finalizada !== !!best) return false;
     if (!best) return st.result == null;
     const r = st.result;
-    // Una partida guardada hasta la 0.15.4 todavía trae points: se acepta para no perderla.
-    const keys = r && ('points' in r ? r.points === best.puntos && 4 : 3);
-    return !!keys && Object.keys(r).length === keys && r.medal === best.medal &&
-      r.score === best.puntos + BONUS[best.medal] && r.moves === best.movimientos;
+    if (!r) return false;
+    // points repite a score. Se aceptan también las partidas guardadas con las reglas anteriores, para no perderlas:
+    // hasta la 0.15.4, points sin el bonus; en la 0.15.5 y la 0.15.6, sin points.
+    const total = best.puntos + BONUS[best.medal], conPoints = 'points' in r;
+    return Object.keys(r).length === (conPoints ? 4 : 3) && (!conPoints || r.points === total || r.points === best.puntos) &&
+      r.medal === best.medal && r.score === total && r.moves === best.movimientos;
   }
   // Actualizar la captura antes del envío de salida que registra STATE.queue.
   // Conservar el tablero estable aunque esté volando una venta.
@@ -187,7 +189,9 @@ const DIA = (() => {
   const valor = j => j.puntos + bonus(j.medal);
   const mejor = () => terminadas().reduce((a, j) => !a || valor(j) > valor(a) ? j : a, null);
   // El único puntaje que sale del juego es score: el final, con el bonus por medalla. Así está cargado en el CMS (Joaco, 29/12/2026).
-  const contracts = j => ({ medal: j.medal, score: valor(j), moves: j.movimientos });
+  // La ficha del juego en el CMS exige score, points y moves: si falta uno, la App rechaza la partida entera (30/12/2026).
+  // score y points llevan el mismo número, el puntaje final con el bonus: así hay un solo puntaje en toda la App.
+  const contracts = j => ({ medal: j.medal, score: valor(j), points: valor(j), moves: j.movimientos });
   // Mejores puntajes (puntos sin bonus): del día y de siempre
   function records() {
     const raw = STATE.json(RKEY), r = {};
@@ -383,7 +387,16 @@ const DIA = (() => {
   }
   // "Ver estadísticas" sólo pide la pantalla de la App. Si en esta visita no salió el resultado (se cerró el juego
   // antes del panel final, o se reabrió una partida terminada), lo manda antes: si no, la App podría no tenerlo.
-  function stats() { if (!mejor()) return; if (sent !== S.fecha) enviar(); P12.verResultados(); }
+  // La App descarta los resultados que llegan en los primeros 5 segundos, así que ese reenvío espera hasta que los acepte.
+  const APP_ACEPTA = 5500;
+  let espera = 0;
+  function stats() {
+    if (!mejor() || espera) return;
+    if (sent === S.fecha) return P12.verResultados();
+    const falta = APP.enIframe && typeof performance !== 'undefined' ? APP_ACEPTA - performance.now() : 0;
+    const mandar = () => { espera = 0; enviar(); P12.verResultados(); };
+    if (falta > 0) espera = setTimeout(mandar, falta); else mandar();
+  }
   // Al abrir no se reenvía nada: la App responde al resultado con su pantalla y taparía el inicio (y Aventura) a quien ya jugó hoy.
   const medalHTML = (m, hidden) => `<div class="medalbox${hidden ? '' : ' on'}" id="rMedal"${hidden ? ' style="visibility:hidden"' : ''}>${insignia(m)}<b>${METAL[m]}</b></div>`;
   const medalMeaning = j => j.medal === 'gold' ? 'Oro: ganaste con 3 estrellas.' : j.medal === 'silver' ? 'Plata: ganaste con 2 estrellas.' :
@@ -398,13 +411,13 @@ const DIA = (() => {
       allTime: { ...r.siempre }, newRecord: !entry && !!latest?.newRecord,
       keptPrevious: !!previous && valor(previous) >= valor(j), improvedToday: !!previous && valor(j) > valor(previous) };
   }
-  // Al terminar dentro de la App va sólo "Ver estadísticas" (y "Jugar de nuevo" para el Asociado). Al consultar un
-  // resultado ya jugado se suma "Inicio": sin ese botón no se podría volver para entrar a Aventura.
+  // Los mismos botones en la App y en el link directo (Lutte, 30/12/2026): "Ver estadísticas" y, para el Asociado,
+  // "Jugar de nuevo". Al consultar un resultado ya jugado se suma "Volver", que lleva al inicio: sin ese botón no se podría entrar a Aventura.
   function endButtons(consulta = false) {
     const otra = P12.asociado && acceso() === 'ok';
-    const otraAd = puedeOtraAd() ? `<button class="tag${APP.enIframe ? '' : ' red'}" data-a="otraad">${AD_ICO}Jugar de nuevo</button>` : '';
-    if (APP.enIframe) return (consulta ? '<button class="tag" data-a="home">Inicio</button>' : '') + (otra ? '<button class="tag" data-a="nextdia">Jugar de nuevo</button>' : otraAd) + '<button class="tag red" data-a="stats">Ver estadísticas</button>';
-    return '<button class="tag" data-a="home">Inicio</button>' + (otra ? '<button class="tag red" data-a="nextdia">Jugar de nuevo</button>' : otraAd);
+    const otraAd = puedeOtraAd() ? `<button class="tag" data-a="otraad">${AD_ICO}Jugar de nuevo</button>` : '';
+    return (consulta ? '<button class="tag" data-a="home">Volver</button>' : '') + (otra ? '<button class="tag" data-a="nextdia">Jugar de nuevo</button>' : otraAd) +
+      '<button class="tag red" data-a="stats">Ver estadísticas</button>';
   }
   // la partida de hoy ya se jugó (no Asociado): se ve su resultado
   function verResultado() {

@@ -188,9 +188,9 @@ test('bundle completo: al abrir Aventura se avisa a la App una vez por entrada, 
   assert.equal(sandbox.messages.length, 0);
 });
 
-test('bundle completo: sin niveles gratis por jugar, Aventura muestra Asociate y no avisa a la App; el Asociado entra', async () => {
+test('bundle completo: con los niveles gratis ganados, Aventura abre igual y avisa a la App una vez', async () => {
   const seen = JSON.stringify({ open: 1, best: {}, tut: true, avIntro: true });
-  for (const [cfg, count] of [['', 0], ['&cfg=1', 1]]) {
+  for (const [cfg, count] of [['', 1], ['&cfg=1', 1]]) {
     const h = fullBundle({ local: new Map([['kiosco-p12', seen]]), search: '?date=2026-12-16&userId=cuenta-de-prueba' + cfg });
     await new Promise(resolve => setImmediate(resolve));
     h.context.__kiosco.PROC.S.n = 11;

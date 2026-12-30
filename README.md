@@ -1,4 +1,4 @@
-# El kiosco de Página/12 · 0.15.6
+# El kiosco de Página/12 · 0.15.7
 
 Versión oficial de trabajo del 30/12/2026. Aventura tiene 80 niveles en ocho barrios. El Diario propone un tablero común por fecha. Abrí [el HTML único](Kiosco-0.15.4.html) para jugar sin conexión.
 
@@ -73,7 +73,7 @@ node scripts/release.cjs --images "../PARA EL CMS/tutorial"
 
 La salida en `../entregas/` incluye el sitio, el HTML único, los siete pasos del CMS y el ZIP con su comprobante SHA-256. Las ejecuciones adicionales usan otra carpeta para preservar las anteriores. Para comprobar el HTML único que está junto a este README usá `node scripts/browser-check.cjs --phase=aventura --standalone --smoke`.
 
-Consultá el [informe de balance](../documentos/2026-12-21_dificultad-y-tiempos.md), la [integración de la App](../documentos/2026-12-30_entrega-cms-0.15.6.md) y la [guía de recuperación](../old/LEEME.md).
+Consultá el [informe de balance](../documentos/2026-12-21_dificultad-y-tiempos.md), la [integración de la App](../documentos/2026-12-30_entrega-cms-0.15.7.md) y la [guía de recuperación](../old/LEEME.md).
 
 ## Repo y publicación
 
@@ -82,6 +82,15 @@ Consultá el [informe de balance](../documentos/2026-12-21_dificultad-y-tiempos.
 - Antes de seguir trabajando en otra computadora: apuntar `origin` a este repo y bajar lo último (`git pull --rebase`).
 
 ## Registro de cambios
+
+### 30/12/2026: la App vuelve a registrar la partida (0.15.7)
+
+- **Por qué:** la ficha de `p12kiosco` en el CMS marca `score`, `points` y `moves` como obligatorios. La 0.15.5 dejó de mandar `points` y la App dejó de registrar las partidas.
+- **Qué se manda:** `{ medal, score, points, moves }`. `score` y `points` llevan el mismo número: el puntaje final, con el bonus por medalla. No sacar ningún campo sin mirar antes `metrics_schema` en `https://juegos.pagina12.com.ar/backend/v1/games/p12kiosco`.
+- La App descarta los resultados que llegan en los primeros 5 segundos. Si **Ver estadísticas** tiene que mandar uno pendiente, espera hasta ahí.
+- Los botones del final son los mismos en la App y en el link directo. "Tu resultado" tiene **Volver**. En el link directo, **Ver estadísticas** abre el Kiosco de la App.
+- Aventura abre el mapa también para el no Asociado que ganó los 10 niveles. Al rejugar, **Siguiente nivel** lleva al que sigue del que jugó.
+- Aventura ya no tiene texto abajo. Los carteles de obstáculos llevan el marco del tablero.
 
 ### 30/12/2026: menú principal y selección de niveles más fluidos (0.15.6)
 

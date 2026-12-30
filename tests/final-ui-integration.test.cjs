@@ -63,11 +63,11 @@ test('Inicio conserva el avance y omite la racha incluso al jugar días seguidos
       DIA: { homeStatus: () => 'play', records: () => ({ siempre: { puntos: 567 } }) }, PERFIL: { racha: () => 2 },
       avLibre: () => allowed, AV_ASO: '', exclusivo: () => carteles++, cancelPendingGeneration() {}, show() {}, resumenSemana() {} });
     vm.runInContext(homeSource() + '\nglobalThis.home=HOME;', c); c.home.show();
-    assert.equal(node('#avNote').textContent, allowed ? 'Nivel 27 · San Telmo' : 'Desde el nivel 11: solo Asociados');
+    assert.doesNotMatch(html, /avNote/);
     assert.equal(node('#diaNote').textContent, '');
     assert.doesNotMatch(html, /id="rachaNote"/);
     assert.ok(!nodes.has('#rachaNote'));
-    node('#btnAv').onclick(); assert.equal(maps, +allowed); assert.equal(avisos, +allowed); assert.equal(carteles, +!allowed);
+    node('#btnAv').onclick(); assert.equal(maps, 1); assert.equal(avisos, 1); assert.equal(carteles, 0);
   }
 });
 test('Inicio muestra el acceso inicial y usa el mismo estado para el texto y la acción de Diario', () => {
@@ -94,6 +94,5 @@ test('Inicio muestra el acceso inicial y usa el mismo estado para el texto y la 
     seen.length = 0; button.onclick(); assert.deepEqual(seen, action ? [action] : []);
   }
   status = 'play'; c.home.show();
-  assert.equal(node('#avNote').textContent, '');
   assert.equal(node('#diaNote').textContent, '');
 });

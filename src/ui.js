@@ -16,8 +16,8 @@ const HOME = (() => {
   $('#btnAv').onclick = () => {
     // el aviso a la App sale recién cuando Aventura se abre, después de la bienvenida y de Cómo jugar
     const abrir = fn => { P12.aventura(); fn(); };
-    // sin niveles gratis por jugar: cartel de Asociate, sin entrar ni avisar a la App (regla de Santi, 23/12/2026)
-    if (PROC.S.n <= PROC.MAX && !avLibre(PROC.S.n)) return exclusivo(AV_ASO);
+    // quien ya ganó los niveles para todos también entra: los rejuega para mejorar estrellas. El cartel de Asociate sale
+    // recién al tocar un nivel del 11 en adelante (ticket del 30/12/2026; reemplaza la regla del 23/12/2026)
     if (RESUME.data()) return abrir(() => PROC.map());
     if (P.avIntro) return enter(() => abrir(() => PROC.map()));
     AVINTRO(() => enter(() => abrir(() => PROC.S.n === 1 ? PROC.play() : PROC.map())));
@@ -37,16 +37,10 @@ const HOME = (() => {
     $('#diaNote').textContent = status === 'future' ? 'Este desafío todavía no está disponible.' :
       status === 'archive' ? 'Solo Asociados' : '';
   }
-  function refreshAdventure() {
-    const n = PROC.S.n, level = Math.min(n, PROC.MAX);
-    $('#avNote').textContent = n <= 1 ? '' : !avLibre(n) ? 'Desde el nivel 11: solo Asociados' :
-      `Nivel ${level} · ${PROC.barrioOf(level).name}`;
-  }
   function show_() {
     cancelPendingGeneration();
     vitrina();
     refreshDay();
-    refreshAdventure();
     $('#modal').classList.add('off');
     show('#home');
   }

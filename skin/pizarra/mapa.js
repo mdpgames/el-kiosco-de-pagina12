@@ -196,7 +196,8 @@ function montar(evento){
     parar();elegir(i);pedido=i;
   },{signal});
   window.addEventListener('resize',soltar,{passive:true,signal});
-  const actual=grupos.findIndex(g=>g.hasAttribute('data-current'));
+  // Si el barrio actual es sólo para Asociados, el mapa abre en el primero, que es el que puede rejugar.
+  const actual=grupos.findIndex(g=>g.hasAttribute('data-current')&&!g.querySelector('.aso'));
   const recordado=regreso?.barrio!=null ? grupos.findIndex(g=>g.dataset.barrio===regreso.barrio) : nombres.indexOf(seleccion);
   elegir(recordado>=0 ? recordado : Math.max(0,actual));
   pedido=activo;

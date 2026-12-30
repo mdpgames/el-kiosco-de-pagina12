@@ -163,6 +163,7 @@ const APP = (() => {
     enIframe: window.self !== window.top,
     // webs de la App autorizadas; las mismas van en vercel.json (frame-ancestors) y runtime-config.json (appOrigins)
     ORIGENES: ['https://juegos.pagina12.com.ar', 'https://keen-alfajores-9c13b3.netlify.app'],
+    URL_JUEGO: 'https://juegos.pagina12.com.ar/juegos/p12kiosco',
     URL_ASOCIATE: 'https://www.pagina12.com.ar/socios/'
   };
 })();
@@ -204,6 +205,8 @@ const P12 = {
   // Después del resultado: pide a la App que muestre su pantalla, aunque ese resultado ya lo tuviera.
   verResultados() {
     if (DEBUG_SCOPE.active) return;
+    // En el link directo no hay App alrededor: se abre el Kiosco de la App, donde están las estadísticas.
+    if (!APP.enIframe) return void window.open(APP.URL_JUEGO, '_blank', 'noopener');
     this.aLaApp({ show: 'results' });
   },
   // Aviso a la App (HUB) de que se abrió Aventura, sin progreso ni datos de la persona. Uno por cada entrada desde el inicio: la App descarta los repetidos.

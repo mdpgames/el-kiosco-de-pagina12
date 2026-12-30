@@ -144,7 +144,7 @@ html.frente #board #beltbar{transform:translateY(10px)!important;height:8px!impo
 #home .modebtn:has(+.note:not(:empty)){padding-bottom:6cqw!important;font-size:7.6cqw!important}
 #home .modebtn:has(svg){font-size:6.6cqw!important}
 #home .note:not(:empty){height:4.8%;font:750 3.68cqw/1.06 Satoshi,sans-serif!important;text-align:center;pointer-events:none;white-space:normal!important}
-#home #diaNote{top:48.1%}#home #avNote{top:70.6%}
+#home #diaNote{top:48.1%}
 #home #homeCfg{position:absolute!important;top:4%!important;right:3.8%!important;left:auto!important;width:clamp(44px,calc(9.5vh / var(--z)),94px)!important;aspect-ratio:1;height:auto!important;z-index:3}
 @media not ((orientation: landscape) and (min-width:480px)){
   #home .atril{width:min(92%,57vh);bottom:6%}
@@ -420,19 +420,24 @@ html:not([data-motion=reduced]) #app button:enabled:active{scale:.965}
 }
 
 @layer pizarra {
-/* Partida del día con varios obstáculos: un cartel por obstáculo. Son planos, sin tabla ni relieve: informan, no se tocan.
+/* Partida del día con varios obstáculos: un cartel por obstáculo, cada uno con el mismo marco de cartón y remaches que
+   el tablero de Puntos y Tiempo (ticket del 30/12/2026). La placa sale del atlas; ::before tapa sus adornos con pizarra.
    #app repetido: la placa común de .tips se define con dos ids más la clase. */
 #app#app#app #game>.tips:has(>.varios){background:none!important;filter:none!important;border:0!important;box-shadow:none!important;padding:0!important}
 #app#app#app #game>.tips:has(>.varios)::before{content:none!important;display:none!important}
-#app#app#app #game>.tips>.varios .rule-copy{display:grid!important;gap:.42em;min-height:0!important}
-#app#app#app #game>.tips>.varios .fr{display:block!important;box-sizing:border-box;margin:0!important;padding:.5em .6em .56em;
-  background:#14251ff2;border-radius:.42em;line-height:1.2!important}
+#app#app#app #game>.tips>.varios .rule-copy{display:grid!important;gap:.34em;min-height:0!important}
+#app#app#app #game>.tips>.varios .fr{display:block!important;box-sizing:border-box;margin:0!important;padding:.56em .9em .62em;
+  position:relative;isolation:isolate;line-height:1.2!important;border-radius:.5em;
+  background:url(placas.webp) 50% 90.47%/123.4% 1995% no-repeat!important;filter:var(--sombra-pieza)}
+#app#app#app #game>.tips>.varios .fr::before{content:"";position:absolute;z-index:-1;inset:15% 1.9% 17%;
+  background:var(--papel-oscuro);background-blend-mode:multiply;
+  clip-path:polygon(2% 0,98% 0,98% 22%,100% 22%,100% 78%,98% 78%,98% 100%,2% 100%,2% 78%,0 78%,0 22%,2% 22%)}
 @media not ((orientation:landscape) and (min-width:480px)) {
-  #app#app#app #game>.tips>.varios .rule-copy{gap:.2em}
-  #app#app#app #game>.tips>.varios .fr{padding:.1em .7em .18em;line-height:1.16!important}
+  #app#app#app #game>.tips>.varios .rule-copy{gap:.14em}
+  #app#app#app #game>.tips>.varios .fr{padding:.2em .8em .28em;line-height:1.16!important}
 }
 @media (orientation:landscape) and (min-width:480px) and (max-width:900px){
-  #app#app#app #game>.tips>.varios .rule-copy{gap:.26em}
-  #app#app#app #game>.tips>.varios .fr{padding:.2em .4em .26em}
+  #app#app#app #game>.tips>.varios .rule-copy{gap:.2em}
+  #app#app#app #game>.tips>.varios .fr{padding:.26em .5em .32em}
 }
 }

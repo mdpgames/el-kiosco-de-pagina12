@@ -44,7 +44,7 @@ function harness({ entries = [], record = 0, date = DATE } = {}) {
 test('medallas y contrato conservan estrellas, bonus y un único puntaje: score', async () => {
   for (const [won, stars, medal, bonus] of [[false, 0, 'bronze', 0], [true, 1, 'bronze', 0], [true, 2, 'silver', 5000], [true, 3, 'gold', 10000]]) {
     const h = harness(); assert.equal(await h.finish({ won, stars, points: 900 }), medal);
-    h.day.stats(); assert.deepEqual(h.sent[0], { medal, score: 900 + bonus, moves: 5 });
+    h.day.stats(); assert.deepEqual(h.sent[0], { medal, score: 900 + bonus, points: 900 + bonus, moves: 5 });
     const data = h.day.resultData(); assert.equal(data.attempt.medalBonus, bonus); assert.match(data.attempt.meaning, new RegExp(data.attempt.medalName));
     if (!won) assert.match(data.attempt.meaning, /aunque no hayas ganado/);
     else assert.match(data.attempt.meaning, new RegExp(String(stars) + ' estrella'));
@@ -80,7 +80,7 @@ test('repetición inferior conserva el mejor de hoy aunque mejora el récord bru
   assert.equal(data.allTime.puntos, 1600); assert.equal(data.newRecord, true);
   assert.match(h.html, /id="rScore">6\.600</); assert.match(h.html, /<b>Plata<\/b>/);
   h.day.verResultado(); assert.match(h.html, /class="v">11\.000</); assert.doesNotMatch(h.html, /Bonus por medalla/); assert.match(h.html, /<b>Oro<\/b>/);
-  h.day.stats(); assert.deepEqual(h.sent[0], { medal: 'gold', score: 11000, moves: 4 });
+  h.day.stats(); assert.deepEqual(h.sent[0], { medal: 'gold', score: 11000, points: 11000, moves: 4 });
 });
 
 test('mejorar o empatar una repetición respeta la selección histórica por valor', async () => {
@@ -89,7 +89,7 @@ test('mejorar o empatar una repetición respeta la selección histórica por val
     await h.finish({ points }); const data = h.day.resultData();
     assert.equal(data.improvedToday, improves); assert.equal(data.keptPrevious, !improves); assert.equal(data.bestToday.points, points);
     assert.equal(data.allTime.puntos, 1500); assert.equal(data.newRecord, false);
-    h.day.stats(); assert.deepEqual(h.sent[0], { medal:'gold', score:10000 + points, moves:improves ? 5 : 4 });
+    h.day.stats(); assert.deepEqual(h.sent[0], { medal:'gold', score:10000 + points, points:10000 + points, moves:improves ? 5 : 4 });
     assert.doesNotMatch(h.html, /Mejoraste tu marca|Se conserva tu marca/);
   }
 });
@@ -123,7 +123,7 @@ test('archivo con repetición compara la fecha consultada aunque el récord gene
   const h = harness({ date: '2026-12-15', entries: [{ estado: 'ganó', medal: 'silver', puntos: 1000, movimientos: 7 }], record: 5000 });
   await h.finish({ points: 960 });
   assert.equal(h.day.resultData().improvedToday,true);
-  h.day.stats(); assert.deepEqual(h.sent[0], { medal:'gold', score:10960, moves:5 });
+  h.day.stats(); assert.deepEqual(h.sent[0], { medal:'gold', score:10960, points:10960, moves:5 });
   assert.doesNotMatch(h.html, /hoy|5000/);
 });
 
@@ -159,19 +159,43 @@ test('estado de Inicio distingue disponibilidad, reintento, partida, reserva y r
   assert.equal(future.day.homeStatus(), 'future');
 });
 
-test('al terminar sale un solo resultado con score y Ver estadísticas no lo repite', async () => {
+test('al terminar sale un solo resultado y Ver estadísticas no lo repite', async () => {
   const h = harness(); let shows = 0; h.c.P12.verResultados = () => shows++;
   await h.finish({ points: 900 });
   assert.equal(h.sent.length, 0);
   h.day.enviar();
-  assert.deepEqual(h.sent, [{ medal: 'gold', score: 10900, moves: 5 }]);
+  assert.deepEqual(h.sent, [{ medal: 'gold', score: 10900, points: 10900, moves: 5 }]);
   h.day.stats(); h.day.stats();
   assert.equal(h.sent.length, 1); assert.equal(shows, 2);
 });
 
-test('Inicio sólo aparece al consultar un resultado dentro de la App, no al terminar', () => {
-  const h = harness();
-  h.c.P12.asociado = false;
-  assert.doesNotMatch(h.day.endButtons(), /data-a="home"/); assert.match(h.day.endButtons(), /data-a="stats"/);
-  assert.match(h.day.endButtons(true), /data-a="home"/);
+test('los botones del final son los mismos en la App y en el link directo, sin Inicio', () => {
+  const h = harness(), actions = html => [...html.matchAll(/data-a="([^"]+)"/g)].map(m => m[1]);
+  for (const iframe of [true, false]) for (const member of [true, false]) {
+    h.c.APP.enIframe = iframe; h.c.P12.asociado = member;
+    const again = member ? ['nextdia'] : [];
+    assert.deepEqual(actions(h.day.endButtons()), [...again, 'stats']);
+    assert.deepEqual(actions(h.day.endButtons(true)), ['home', ...again, 'stats']);
+    assert.match(h.day.endButtons(true), />Volver</); assert.doesNotMatch(h.day.endButtons(true), /Inicio/);
+  }
+});
+
+test('el resultado trae todos los campos que la ficha del CMS marca como obligatorios', async () => {
+  // Copia de metrics_schema de p12kiosco (30/12/2026). Si falta uno, la App no registra la partida.
+  const required = ['score', 'points', 'moves'];
+  for (const won of [true, false]) {
+    const h = harness(); await h.finish({ won, stars: won ? 3 : 0 }); h.day.enviar();
+    for (const key of required) assert.ok(Number.isInteger(h.sent[0][key]) && h.sent[0][key] >= 0, key);
+    assert.equal(h.sent[0].points, h.sent[0].score);
+  }
+});
+
+test('un resultado que no se mandó espera a que la App lo acepte', async () => {
+  const h = harness({ entries: [{ estado: 'ganó', medal: 'gold', puntos: 1000, estrellas: 3, movimientos: 4 }] });
+  let task = null, delay = 0, shows = 0;
+  h.c.performance = { now: () => 2000 }; h.c.setTimeout = (fn, ms) => { task = fn; delay = ms; return 1; };
+  h.c.P12.verResultados = () => shows++;
+  h.day.stats(); h.day.stats(); assert.equal(h.sent.length, 0); assert.equal(delay, 3500);
+  task(); assert.equal(h.sent.length, 1); assert.equal(shows, 1);
+  h.day.stats(); assert.equal(h.sent.length, 1); assert.equal(shows, 2);
 });
