@@ -78,7 +78,7 @@ html.g3d #board .shelf.rear::before,html.g3d #board .shelf.rear2::after{display:
 </style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kiosco</title>
-<meta name="application-version" content="0.15.4">
+<meta name="application-version" content="0.15.5">
 <link rel="preload" href="fonts/alfa-slab-one-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/oswald-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css">
@@ -1339,7 +1339,7 @@ html[data-text-size="large"] #game.practice>.tips>.tutbox p{font-size:21px}
 #game .hud>.bar.est .mk.num b { font-size:clamp(11px,9cqw,14px) }
 #game .hud>.bar.est .mk.off { opacity:.45; filter:grayscale(1) }
 #game .hud>.bar.est .mk.first { transform:translate(-50%,-50%) }
-#game .hud>.bar.est #hBar { transition:width .15s linear }
+#game .hud>.bar.est #hBar { transition:none }
 #game.practice>.hud #hTimeBox .v { font-size:clamp(10px,11.5cqw,27px) }
 #rTime { font-variant-numeric:tabular-nums }
 #rTimeBox { min-width:120px }
@@ -2686,7 +2686,7 @@ const TUTORIAL_COPY = (() => {
     { n: 7, key: 'lives', title: 'Vidas en Aventura', text: 'Tenés 3 vidas. Perdés 1 si no ganás un nivel o si salís a medias. A las 00:00 recuperás todas.', sceneTitle: '3 vidas', alt: 'Tres corazones y la frase Todas a las 00:00.' }
   ];
   const freeze = value => { if (value && typeof value === 'object') { Object.values(value).forEach(freeze); Object.freeze(value); } return value; };
-  return freeze({ version: '0.15.4', rules, mechanics, steps });
+  return freeze({ version: '0.15.5', rules, mechanics, steps });
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = TUTORIAL_COPY;
 
@@ -4558,7 +4558,8 @@ function clockHud() {
   box.classList.toggle('low', !practice && !G.over && left > 0 && left <= 10);
   box.classList.toggle('zero', !practice && !left);
   const text = practice ? 'Sin reloj' : CLOCK.format(left);
-  if (value.textContent !== text) value.textContent = text;
+  // Se cambia la letra, no el nodo: agregar y sacar un nodo por segundo hacía recalcular el estilo de toda la página
+  if (value.textContent !== text) { if (value.firstChild?.nodeType === 3 && value.childNodes.length === 1) value.firstChild.data = text; else value.textContent = text; }
   if (practice) return;
   if (left === 10 && G.lastLeft > 10 && !G.over) {
     SND.play('ultimo-movimiento');
@@ -4570,7 +4571,9 @@ function clockHud() {
   const K = G.barK, rest = CLOCK.remaining(G) / 1000;
   const j = rest <= K[1][0] ? 1 : rest <= K[2][0] ? 2 : 3;
   const [a, pa] = K[j - 1], [b, pb] = K[j];
-  $('#hBar').style.width = Math.min(100, pa + (pb - pa) * (rest - a) / Math.max(1, b - a)) + '%';
+  // Cada cambio de ancho rearma la página: se escribe cuando avanzó una décima o cuando se cruza la meta de una estrella
+  const width = Math.min(100, pa + (pb - pa) * (rest - a) / Math.max(1, b - a)), fill = $('#hBar');
+  if (!(Math.abs(parseFloat(fill.style.width) - width) < .1) || fill.meta !== available || !rest) { fill.meta = available; fill.style.width = width + '%'; }
   const bar = $('.bar');
   bar.querySelectorAll('.mk').forEach(e => e.classList.toggle('off', available < +e.dataset.s));
   const description = 'Podés conseguir ' + label + '.';
@@ -4723,7 +4726,7 @@ function place(it, i, s, layer, instant) {
   if (G.sh[i].belt) {
     // en la cinta la posición la mueve el bucle de animación
     if (!el.onbelt && !instant) el.fly = { x: el.lx, y: el.ly, t: performance.now() };
-    el.onbelt = true; el.classList.add('onbelt');
+    el.onbelt = true; el.lado = 0; el.classList.add('onbelt');
     if (instant) setXY(el, p.x, p.y, p.sc);
   } else {
     if (el.onbelt) { el.onbelt = false; el.classList.remove('onbelt'); el.fly = null; }
@@ -4742,6 +4745,9 @@ function setXY(el, x, y, sc) {
   el.lx = x; el.ly = y;
   el.style.transform = `translate(${x}px,${y}px) scale(${sc})`; el.style.setProperty('--t', `translate(${x}px,${y}px)`);
 }
+// Las animaciones de vender y de abrir la caja parten de --t. En la cinta se fija recién ahí: escribirla en cada cuadro
+// obligaba a recalcular el estilo de cada producto y de todo lo que tiene adentro.
+function fijarSalida(el) { if (el.onbelt) el.style.setProperty('--t', `translate(${el.lx}px,${el.ly}px)`); }
 // bucle de la rotativa
 let lastT = 0, beltFrame = 0;
 function canRoll() {
@@ -4790,6 +4796,8 @@ function tick(t) {
     // con transform y no con left: así el navegador no rearma la página en cada cuadro
     d.corrida = r.x - (parseFloat(d.style.left) || 0); d.style.transform = `translateX(${d.corrida}px)`;
     d.classList.toggle('away', !cartVisible(i));
+    // Lejos del borde el tablero lo recorta: alcanza con dejarlo una vez de ese lado hasta que vuelva a entrar
+    const lado = r.x + r.w * 1.5 < 0 ? -1 : r.x - r.w * .5 > g.W ? 1 : 0;
     [G.sh[i].f, ...G.sh[i].b].forEach((row, l) => row.forEach((it, s) => {
       if (!it) return;
       const el = els.get(it.id);
@@ -4800,7 +4808,9 @@ function tick(t) {
         const k = Math.min(1, (t - el.fly.t) / 320), e = 1 - Math.pow(1 - k, 3);
         if (k >= 1 || el.fly.x == null) el.fly = null; else { x = el.fly.x + (x - el.fly.x) * e; y = el.fly.y + (y - el.fly.y) * e; }
       }
-      el.lx = x; el.ly = y; el.style.transform = `translate(${x}px,${y}px)${p.sc !== 1 ? ` scale(${p.sc})` : ''}`; el.style.setProperty('--t', `translate(${x}px,${y}px)`);
+      el.lx = x; el.ly = y;
+      if (lado && el.lado === lado && !el.fly) return;
+      el.lado = lado; el.style.transform = `translate(${x}px,${y}px)${p.sc !== 1 ? ` scale(${p.sc})` : ''}`;
     }));
   }
   // En dos toques la pieza viaja con el pliego. Al arrastrar queda en la mano
@@ -5225,7 +5235,7 @@ async function resolveShelf(i, g0, cause, layerDelay = 0) {
       SND.sale({ box });
       const venta = burst(i);
       ARTE.venta(trio, sold, i, venta);
-      trio.forEach(it => { const el = els.get(it.id); el.classList.remove('match'); el.classList.add('pop'); });
+      trio.forEach(it => { const el = els.get(it.id); el.classList.remove('match'); fijarSalida(el); el.classList.add('pop'); });
       const pts = G.L.pts || 100;   // en la Partida del día vale más si el nivel tiene mecánicas
       LOG('trio', { i, tipo: sold }); G.score += pts; G.m++; x.f = [null, null, null];
       if (G.sh.some(y => y.k && y.k === G.m)) SND.play('persiana-sube', { delay: .35 }); else if (G.sh.some(y => y.k > G.m)) SND.play('persiana-contador', { delay: .3 });
@@ -5264,7 +5274,7 @@ function openBoxes(i, g0, cause) {
       if (!it || it.t !== KE.BOX) return it;
       const el = els.get(it.id);
       if (el) {
-        el.classList.add('boxgone'); FX.box(el);
+        fijarSalida(el); el.classList.add('boxgone'); FX.box(el);
         setTimeout(() => { if (G !== g0 || els.get(it.id) !== el) return; el.remove(); els.delete(it.id); }, 360);
       }
       return null;
@@ -6958,6 +6968,7 @@ async function win() {
     : `${G.proc && !last ? '<button class="tag" data-a="map">Niveles</button>' : ''}${last ? (TEST ? '<button class="tag red" data-a="fin">Terminar</button>' : '<button class="tag red" data-a="map">Niveles</button>') : '<button class="tag red" data-a="next">Siguiente nivel</button>'}`, true, stars));
   const card = $('#modal .card');
   if (last && journeyResult?.html) card.querySelector('.body')?.insertAdjacentHTML('afterbegin', journeyResult.html);
+  if (G.mode === 'dia') DIA.enviar();
   // Los valores guardados ya son definitivos. El acento visual no demora su lectura ni los botones.
   if (!present.skipped) {
     FX.win();
@@ -7055,6 +7066,7 @@ async function perderNivel(why) {
     : TEST ? '<button class="tag" data-a="saltar">Saltar</button><button class="tag red" data-a="retry">Reiniciar</button>'
     : reintento ? '<button class="tag" data-a="map">Niveles</button><button class="tag red" data-a="retry">Reiniciar</button>'
     : '<button class="tag red" data-a="map">Niveles</button>'));
+  if (G.mode === 'dia') DIA.enviar();
 }
 // Versión vidas: en Aventura, dejar un nivel empezado (Reiniciar, Volver o Cómo jugar) cuenta igual que perder.
 // El nivel cuenta como empezado desde que corre el reloj. Salir durante la cuenta regresiva no cuesta nada.
@@ -7329,6 +7341,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') dismissHint(
 function showTip() {
   hideTip();
   tipEl = document.createElement('div'); tipEl.className = 'tag bubble';
+  // Partida del día con varios obstáculos: cada uno en su propio cartel, uno abajo del otro (Joaco, 28/12/2026)
+  if (G.mode === 'dia' && G.L.mechs?.length > 1) tipEl.classList.add('varios');
   const copy = document.createElement('span'); copy.className = 'rule-copy';
   // cada oración en su propio span: en el celular va una por renglón, como en el ejemplo aprobado del frente 2
   String(G.tip).split(/(?<=[.!?])\s+/).forEach((o, i) => { if (i) copy.append(' '); const f = document.createElement('span'); f.className = 'fr'; f.textContent = o; copy.append(f); });
@@ -8516,7 +8530,9 @@ const DIA = (() => {
     if (st.partida_finalizada !== !!best) return false;
     if (!best) return st.result == null;
     const r = st.result;
-    return !!r && Object.keys(r).length === 4 && r.medal === best.medal && r.points === best.puntos &&
+    // Una partida guardada hasta la 0.15.4 todavía trae points: se acepta para no perderla.
+    const keys = r && ('points' in r ? r.points === best.puntos && 4 : 3);
+    return !!keys && Object.keys(r).length === keys && r.medal === best.medal &&
       r.score === best.puntos + BONUS[best.medal] && r.moves === best.movimientos;
   }
   // Actualizar la captura antes del envío de salida que registra STATE.queue.
@@ -8621,7 +8637,8 @@ const DIA = (() => {
   const bonus = m => BONUS[m] || 0;
   const valor = j => j.puntos + bonus(j.medal);
   const mejor = () => terminadas().reduce((a, j) => !a || valor(j) > valor(a) ? j : a, null);
-  const contracts = j => ({ medal: j.medal, score: valor(j), points: j.puntos, moves: j.movimientos });
+  // El único puntaje que sale del juego es score: el final, con el bonus por medalla. Así está cargado en el CMS (Joaco, 29/12/2026).
+  const contracts = j => ({ medal: j.medal, score: valor(j), moves: j.movimientos });
   // Mejores puntajes (puntos sin bonus): del día y de siempre
   function records() {
     const raw = STATE.json(RKEY), r = {};
@@ -8636,7 +8653,7 @@ const DIA = (() => {
     if (pts > r.dia.puntos) r.dia.puntos = pts;
     const nuevo = pts > r.siempre.puntos;
     if (nuevo) r.siempre = { fecha: fecha(), puntos: pts };
-    note = nuevo ? '<p class="rec">¡Récord nuevo!</p>' : r.siempre.puntos ? `<p>Tu mejor puntaje: ${r.siempre.puntos}</p>` : '';
+    note = nuevo ? '<p class="rec">¡Récord nuevo!</p>' : '';
     escribir(RKEY, JSON.stringify(r));
     return r;
   }
@@ -8809,8 +8826,15 @@ const DIA = (() => {
     cur = null;
     return medal;
   }
-  // "Ver estadísticas": manda a la App la mejor partida del día (cada toque la vuelve a mandar)
-  function stats() { const b = mejor(); if (b) { P12.resultado(contracts(b)); P12.verResultados(); } }
+  // El resultado sale solo, una vez, cuando aparece el panel final (Joaco, 29/12/2026). Siempre va la mejor partida del día.
+  let sent = null;
+  function enviar() {
+    const b = mejor(); if (!b) return;
+    P12.resultado(contracts(b)); sent = S.fecha;
+  }
+  // "Ver estadísticas" sólo pide la pantalla de la App. Si en esta visita no salió el resultado (se cerró el juego
+  // antes del panel final, o se reabrió una partida terminada), lo manda antes: si no, la App podría no tenerlo.
+  function stats() { if (!mejor()) return; if (sent !== S.fecha) enviar(); P12.verResultados(); }
   // Al abrir no se reenvía nada: la App responde al resultado con su pantalla y taparía el inicio (y Aventura) a quien ya jugó hoy.
   const medalHTML = (m, hidden) => `<div class="medalbox${hidden ? '' : ' on'}" id="rMedal"${hidden ? ' style="visibility:hidden"' : ''}>${insignia(m)}<b>${METAL[m]}</b></div>`;
   const medalMeaning = j => j.medal === 'gold' ? 'Oro: ganaste con 3 estrellas.' : j.medal === 'silver' ? 'Plata: ganaste con 2 estrellas.' :
@@ -8819,16 +8843,18 @@ const DIA = (() => {
     const latest = lastResult?.fecha === S.fecha ? lastResult : null, j = entry || latest?.entry || mejor();
     if (!j || !j.medal) return null;
     const r = records(), best = mejor(), previous = !entry && latest?.entry === j ? latest.previousBest : null;
-    return { fecha: S.fecha, attempt: { ...contracts(j), won: j.estado === 'ganó', stars: j.estrellas ?? null, elapsedMs: j.elapsedMs ?? null,
+    return { fecha: S.fecha, attempt: { ...contracts(j), points: j.puntos, won: j.estado === 'ganó', stars: j.estrellas ?? null, elapsedMs: j.elapsedMs ?? null,
         medalName: METAL[j.medal], medalBonus: BONUS[j.medal], meaning: medalMeaning(j), breakdown: j.breakdown ? { ...j.breakdown } : null },
-      bestToday: best ? { ...contracts(best), medalName: METAL[best.medal] } : null,
+      bestToday: best ? { ...contracts(best), points: best.puntos, medalName: METAL[best.medal] } : null,
       allTime: { ...r.siempre }, newRecord: !entry && !!latest?.newRecord,
       keptPrevious: !!previous && valor(previous) >= valor(j), improvedToday: !!previous && valor(j) > valor(previous) };
   }
-  function endButtons() {
+  // Al terminar dentro de la App va sólo "Ver estadísticas" (y "Jugar de nuevo" para el Asociado). Al consultar un
+  // resultado ya jugado se suma "Inicio": sin ese botón no se podría volver para entrar a Aventura.
+  function endButtons(consulta = false) {
     const otra = P12.asociado && acceso() === 'ok';
     const otraAd = puedeOtraAd() ? `<button class="tag${APP.enIframe ? '' : ' red'}" data-a="otraad">${AD_ICO}Jugar de nuevo</button>` : '';
-    if (APP.enIframe) return '<button class="tag" data-a="home">Inicio</button>' + (otra ? '<button class="tag" data-a="nextdia">Jugar de nuevo</button>' : otraAd) + '<button class="tag red" data-a="stats">Ver estadísticas</button>';
+    if (APP.enIframe) return (consulta ? '<button class="tag" data-a="home">Inicio</button>' : '') + (otra ? '<button class="tag" data-a="nextdia">Jugar de nuevo</button>' : otraAd) + '<button class="tag red" data-a="stats">Ver estadísticas</button>';
     return '<button class="tag" data-a="home">Inicio</button>' + (otra ? '<button class="tag red" data-a="nextdia">Jugar de nuevo</button>' : otraAd);
   }
   // la partida de hoy ya se jugó (no Asociado): se ve su resultado
@@ -8836,7 +8862,7 @@ const DIA = (() => {
     S = load();
     const j = mejor() || S.jugadas[S.jugadas.length - 1]; if (!j) return;
     const nota = S.fecha === APP.hoy() ? '<p>Ya jugaste hoy. Mañana hay una partida nueva.</p>' : '';
-    modal(IMPRENTA.resultado({ titulo: 'Tu resultado', dia: S.fecha, puntos: j.puntos, medalla: j.medal, btns: endButtons(), extra: nota }));
+    modal(IMPRENTA.resultado({ titulo: 'Tu resultado', dia: S.fecha, puntos: j.puntos, medalla: j.medal, btns: endButtons(true), extra: nota }));
   }
   // debug: vuelve a habilitar las partidas de hoy
   function cancelPending() {
@@ -8848,7 +8874,7 @@ const DIA = (() => {
   }
   function reset() { cancelPending(); PROC.cancelGeneration?.(); S = { fecha: fecha(), jugadas: [] }; lastResult = null; store(); }
   function resetRecords() { STATE.remove(RKEY); }
-  return { fecha, otraConAnuncio, play, begin, guard, beforeMove, saveStatus, onSaveStatus, get loading() { return loadingDay; }, homeStatus, started, done, guardar, stats, cargar, endButtons, left, acceso, reset, resetRecords, records, bonus, medalHTML, resultData, verResultado, adapt, cancelPending,
+  return { fecha, otraConAnuncio, play, begin, guard, beforeMove, saveStatus, onSaveStatus, get loading() { return loadingDay; }, homeStatus, started, done, guardar, enviar, stats, cargar, endButtons, left, acceso, reset, resetRecords, records, bonus, medalHTML, resultData, verResultado, adapt, cancelPending,
     jugadas: () => (S = load()).jugadas, get note() { return note; } };
 })();
 
@@ -8885,11 +8911,11 @@ const HOME = (() => {
     $('#vitB').innerHTML = `<div class="vrow">${ts.slice(4).map(it).join('')}</div>`;
   }
   function refreshDay(status = DIA.homeStatus()) {
-    const button = $('#btnDia'), best = DIA.records().siempre.puntos;
+    const button = $('#btnDia');
     button.disabled = status === 'loading' || status === 'future';
     button.innerHTML = (status === 'archive' ? lockIco : '<img src="sprites/diario.webp" alt="">') + '<span>Partida del día</span>';
     $('#diaNote').textContent = status === 'future' ? 'Este desafío todavía no está disponible.' :
-      status === 'archive' ? 'Solo Asociados' : best ? `Tu mejor puntaje: ${best}` : '';
+      status === 'archive' ? 'Solo Asociados' : '';
   }
   function refreshAdventure() {
     const n = PROC.S.n, level = Math.min(n, PROC.MAX);
@@ -8919,6 +8945,7 @@ const CFG = (() => {
       <div class="snd">${row('sfx', 'vs', 'Sonidos')}${row('mus', 'vm', 'Música')}</div>
       <div class="cfg-actions">
         <button class="tag cfgbtn" id="cfgTut">Cómo jugar</button>
+        <button class="tag cfgbtn" id="cfgTutAv">Cómo jugar Aventura</button>
         ${P12.prueba && DIAG.active ? '<button class="tag cfgbtn" id="cfgReset">Borrar progreso</button>' : ''}
         ${P12.prueba ? '<button class="tag cfgbtn" id="cfgDbg">Debug</button>' : ''}
         <button class="tag red cfgbtn" data-a="close">Cerrar</button>
@@ -8928,6 +8955,7 @@ const CFG = (() => {
       const inGame = !!G && !$('#game').classList.contains('off');
       return TUT.help(inGame && typeof levelRuleTopic === 'function' ? levelRuleTopic() : 0);
     };
+    $('#cfgTutAv').onclick = () => { if (G === g0) AVINTRO(null); };
     // Un cambio de volumen se aplica en el momento y activa el canal si estaba apagado.
     [['sfx', 'vs', .8], ['mus', 'vm', .5]].forEach(([k, volume, fallback]) => {
       const on = $('#' + k + 'On'), slider = $('#' + k + 'Vol');
@@ -8958,6 +8986,7 @@ const CFG = (() => {
 /* ---------- Cómo jugar ----------
    Contenido restaurado desde version sin mejoras/index.html.
    Las guardas de sesión evitan que acciones anteriores afecten otra partida. */
+// Sin then es una consulta desde Configuración: muestra las mismas pantallas, no guarda nada y no arranca ningún nivel.
 function AVINTRO(then, k = 0) {
   const img = t => `<img src="${SPR(t)}" alt="${nameOf(t)}">`;
   const tiles = `<div class="avtiles"><span class="tag lvl done"><b>01</b></span><span class="tag lvl cur"><b>02</b></span><span class="tag lvl lock"><b>03</b></span></div>`;
@@ -8973,8 +9002,11 @@ function AVINTRO(then, k = 0) {
   const [title, pic, txt] = C[k], lastOne = k === C.length - 1;
   modal(`<div class="sign"><h1>${title}</h1></div><div class="body">
     <div class="tutpic">${pic}</div><p>${txt}</p><div class="tutstep">${k + 1} / ${C.length}</div>
-    <div class="btns"><button class="tag red" id="avNext">${lastOne ? 'Empezar' : 'Siguiente'}</button></div></div>`);
+    <div class="btns">${then ? '' : `${k ? '<button class="tag" id="avPrev">Anterior</button>' : ''}<button class="tag" data-a="close">Volver</button>`}
+    ${then || !lastOne ? `<button class="tag red" id="avNext">${lastOne ? 'Empezar' : 'Siguiente'}</button>` : ''}</div></div>`);
   const g0 = G; let advanced = false;
+  if (!then && k) $('#avPrev').onclick = () => { if (G === g0) AVINTRO(then, k - 1); };
+  if (!then && lastOne) return;
   $('#avNext').onclick = () => {
     if (advanced || G !== g0) return;
     advanced = true;

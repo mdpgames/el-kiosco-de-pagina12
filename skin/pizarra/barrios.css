@@ -128,7 +128,8 @@ html[data-text-size=large] #map .lvl .chapa{width:78%;left:11%;height:44%;top:51
  #map .lvl .chapa{width:78%;left:11%}
  #map .lvl .chapa .play-label{font-size:10px!important}
 }
-#app:has(#game:not(.off)) #map.off{transition:none!important}
+/* Mientras se juega, el mapa conserva su lugar pero el navegador no vuelve a calcular sus miles de piezas */
+#app:has(#game:not(.off)) #map.off{transition:none!important;content-visibility:hidden}
 html[data-motion=reduced] #map.off{visibility:hidden}
 #board .cierre.cuenta .abrir-ahora{
  position:absolute;top:84%;left:50%;transform:translate(-50%,-50%);margin:0;

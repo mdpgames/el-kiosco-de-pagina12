@@ -1023,8 +1023,9 @@ function cuadro(t) {
     FR.U.uNube.value = sinMovimiento || ahorro ? -40 : ((t / 1000) * 0.35) % 60 - 30;
     FR.barrio(barrio);
     FR.encuadrarCalle(vista,ar);
-    if (ahorro) { fachada.dibujar(clavePintada, t, FR.escena, camF); renderer.setViewport(0, 0, gw, gh); tijera(0, 0, gw, gh, false); }
-    else renderer.render(FR.escena, camF);
+    if (ahorro) fachada.dibujar(clavePintada, t, FR.escena, camF);
+    else fachada.viva(clavePintada + ',' + [par.x, par.y].map(v => v.toFixed(4)), t, CUADRO_CALLE, FR.escena, camF);
+    renderer.setViewport(0, 0, gw, gh); tijera(0, 0, gw, gh, false);
     // persiana del juego: cuánto bajó (la del DOM no se ve; da el tiempo, el rebote y los sonidos)
     FR.persiana(fPers);
     taparTablero(board, cierre, fPers);
@@ -1077,3 +1078,34 @@ function cuadro(t) {
 }
 window.__g3d = { acento, enviar, get fps() { return fps; }, get activo() { return activo; }, renderer, items, cajas, frente: FR, album, get ahorro() { return ahorro; }, set ahorro(v) { ahorro = v; despertar(); } };
 requestAnimationFrame(cuadro);
+
+// Mientras se ve el inicio se adelanta lo que antes frenaba la primera partida: subir las pinturas y preparar los
+// materiales. Va de a una cosa por pausa del navegador, y se corta apenas se abre el tablero.
+const pausa = () => new Promise((r) => window.requestIdleCallback ? requestIdleCallback(r, { timeout: 400 }) : setTimeout(r, 30));
+const muestras3d = [];   // quedan vivas: si no, Three descarta el material ya preparado
+async function precalentar() {
+  const enInicio = () => juego.classList.contains('off') && !renderer.getContext().isContextLost();
+  const subidas = new Set();
+  async function preparar(escena, camara) {
+    const mapas = [];
+    escena.traverse((o) => { for (const m of [o.material].flat()) if (m) for (const v of Object.values(m)) if (v?.isTexture && v.image) mapas.push(v); });
+    for (const m of mapas) {
+      if (subidas.has(m)) continue;
+      subidas.add(m); await pausa(); if (!enInicio()) return;
+      renderer.initTexture(m);
+    }
+    await pausa(); if (!enInicio()) return;
+    await renderer.compileAsync(escena, camara);
+  }
+  if (FR) { await preparar(FR.escena, camF); if (enInicio()) await preparar(FR.escenaPersiana, camF); }
+  if (!enInicio()) return;
+  const caja = nuevaCaja(0, 'crema'); muestras3d.push(caja);
+  await preparar(caja.escena, cam);
+  for (const t of Object.keys(PROD)) {
+    await pausa(); if (!enInicio()) return;
+    const it = nuevoItem(t); muestras3d.push(it); caja.escena.add(it.o, it.ap);
+    await preparar(it.o, cam);
+    it.o.removeFromParent(); it.ap.removeFromParent();
+  }
+}
+precalentar().catch((e) => console.warn('Kiosco: el tablero 3D se prepara al jugar', e));
