@@ -1,4 +1,4 @@
-# El kiosco de Página/12 · 0.15.5
+# El kiosco de Página/12 · 0.15.6
 
 Versión oficial de trabajo del 30/12/2026. Aventura tiene 80 niveles en ocho barrios. El Diario propone un tablero común por fecha. Abrí [el HTML único](Kiosco-0.15.4.html) para jugar sin conexión.
 
@@ -73,7 +73,7 @@ node scripts/release.cjs --images "../PARA EL CMS/tutorial"
 
 La salida en `../entregas/` incluye el sitio, el HTML único, los siete pasos del CMS y el ZIP con su comprobante SHA-256. Las ejecuciones adicionales usan otra carpeta para preservar las anteriores. Para comprobar el HTML único que está junto a este README usá `node scripts/browser-check.cjs --phase=aventura --standalone --smoke`.
 
-Consultá el [informe de balance](../documentos/2026-12-21_dificultad-y-tiempos.md), la [integración de la App](../documentos/2026-12-30_entrega-cms-0.15.5.md) y la [guía de recuperación](../old/LEEME.md).
+Consultá el [informe de balance](../documentos/2026-12-21_dificultad-y-tiempos.md), la [integración de la App](../documentos/2026-12-30_entrega-cms-0.15.6.md) y la [guía de recuperación](../old/LEEME.md).
 
 ## Repo y publicación
 
@@ -82,6 +82,14 @@ Consultá el [informe de balance](../documentos/2026-12-21_dificultad-y-tiempos.
 - Antes de seguir trabajando en otra computadora: apuntar `origin` a este repo y bajar lo último (`git pull --rebase`).
 
 ## Registro de cambios
+
+### 30/12/2026: menú principal y selección de niveles más fluidos (0.15.6)
+
+- **Imágenes 3D:** `g3d/textura.js` las descomprime fuera del hilo principal. Salen con `flipY` en falso: para darlas vuelta se usan las coordenadas (ver `recorte` en `g3d/barrios.js`).
+- **Plaza del inicio** (`g3d/inicio3d.js`): queda en memoria mientras se mira el mapa, dibuja 1 de cada 2 cuadros si está quieta y baja la resolución si la placa no llega.
+- **Mapa** (`skin/pizarra/mapa.js`): se arma con el inicio quieto y se reusa si nada cambió. Los barrios fuera de la vista no se calculan. Al deslizar se pausan las animaciones.
+- En los estilos del mapa usar `.con-recorrido` y `.con-panorama`, no `:has()`: recalculaba toda la pantalla.
+- No cambian las reglas, los tableros, los puntajes ni lo que se manda a la App.
 
 ### 30/12/2026: un solo puntaje para la App (0.15.5)
 

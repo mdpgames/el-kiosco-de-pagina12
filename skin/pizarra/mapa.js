@@ -14,29 +14,35 @@ const horas=[
 ];
 
 function casitas(n,frente) {
-  let s=(n+1)*187+(frente?520:0), x=-2, casas='';
+  // Cada color es un solo trazo: el dibujo es el mismo con muchas menos piezas.
+  let s=(n+1)*187+(frente?520:0), x=-2, casas='', cornisas='', prendidas='', apagadas='';
   const azar=()=>((s=Math.imul(1664525,s)+1013904223>>>0)/4294967296);
   while(x<1000){
     const w=22+Math.floor(azar()*49), alto=Math.floor((frente?20:32)+azar()*(frente?24:34));
     const y=130-alto, pico=azar()>.8;
-    casas+='<path d="M'+x+' 130V'+y+(pico?'l'+w*.5+' -11 '+w*.5+' 11':'h'+w)+'v'+alto+'Z"/>';
-    casas+='<path fill="#ffd394" opacity=".43" d="M'+x+' '+(y+1)+'h'+w+'v2H'+x+'Z"/>';
-    if(!pico&&azar()>.65)casas+='<rect x="'+(x+6)+'" y="'+(y-10)+'" width="11" height="12"/>';
+    casas+='M'+x+' 130V'+y+(pico?'l'+w*.5+' -11 '+w*.5+' 11':'h'+w)+'v'+alto+'Z';
+    cornisas+='M'+x+' '+(y+1)+'h'+w+'v2H'+x+'Z';
+    if(!pico&&azar()>.65)casas+='M'+(x+6)+' '+(y-10)+'h11v12h-11Z';
     for(let j=0;j<Math.floor(w/12);j++){
       const encendida=azar()<.1+n*.083;
-      casas+='<path fill="'+(encendida?'#ffe399':'#231c24')+'" opacity="'+(encendida?'.85':'.44')+'" d="M'+(x+5+12*j)+' '+(y+7)+'h6v9h-6Z"/>';
+      const ventana='M'+(x+5+12*j)+' '+(y+7)+'h6v9h-6Z';
+      if(encendida)prendidas+=ventana;else apagadas+=ventana;
     }
     x+=w-1;
   }
-  return '<g fill="'+horas[n][frente?4:3]+'">'+casas+'</g>';
+  return '<g fill="'+horas[n][frente?4:3]+'"><path d="'+casas+'"/><path fill="#ffd394" opacity=".43" d="'+cornisas+'"/>'+
+    '<path fill="#231c24" opacity=".44" d="'+apagadas+'"/><path fill="#ffe399" opacity=".85" d="'+prendidas+'"/></g>';
 }
 
 function detalles(n){
   let fondo='';
   if(n>=6){
     let estrellas='';
-    for(let i=1;i<=40;i++)estrellas+='<circle cx="'+(i*167%992)+'" cy="'+(i*i*77%83)+'" r="'+(i%3+1)*.66+'" fill="#fff1b6"/>';
-    fondo='<svg class="luceros" viewBox="0 0 1000 96" preserveAspectRatio="none">'+estrellas+'</svg>';
+    for(let i=1;i<=40;i++){
+      const r=(i%3+1)*.66;
+      estrellas+='M'+(i*167%992-r)+' '+(i*i*77%83)+'a'+r+' '+r+' 0 1 0 '+2*r+' 0a'+r+' '+r+' 0 1 0 '+-2*r+' 0Z';
+    }
+    fondo='<svg class="luceros" viewBox="0 0 1000 96" preserveAspectRatio="none"><path fill="#fff1b6" d="'+estrellas+'"/></svg>';
   }
   if(n===1||n===3)fondo+='<i class="ramas"></i>';
   if(n===6){
@@ -96,14 +102,21 @@ function montar(evento){
     nav.append(b);
     return b;
   };
-  const anterior=construir('previa','');
+  const anterior=construir('previa','Anterior');
   const destinos=nombres.map((nombre,i)=>construir('parada',nombre,i));
-  const siguiente=construir('proxima','');
+  const siguiente=construir('proxima','Siguiente');
   mapa.insertBefore(nav,box);
-  let activo=-1, pedido=null, frame=0, animacion=null;
+  // Clases en vez de :has(): cambiar un cartel no obliga a recalcular los estilos de todo el mapa.
+  mapa.classList.add('con-recorrido');box.classList.add('con-panorama');
+  let activo=-1, pedido=null, frame=0, animacion=null, tocado=false;
+  const abierto=performance.now();
 
   grupos.forEach((g,i)=>{
-    g.insertAdjacentHTML('afterbegin',cielo(i));
+    if(g.querySelector('.panorama')){   // el mapa ya estaba armado: sólo se repite la entrada
+      g.removeAttribute('data-entro');g.removeAttribute('data-animar');
+      return;
+    }
+    g.insertAdjacentHTML('afterbegin',cielo(i));g.classList.add('con-panorama');
     g.querySelectorAll('.lvl').forEach((nivel,j)=>{
       nivel.style.setProperty('--orden',j);
       const punto=document.createElement('span');
@@ -122,7 +135,7 @@ function montar(evento){
     });
     for(const [boton,k,accion] of [[anterior,i-1,'Anterior'],[siguiente,i+1,'Siguiente']]){
       boton.disabled=!grupos[k];
-      boton.textContent=nombres[k]||accion;
+      boton.firstChild.data=nombres[k]||accion;   // cambia el texto sin sacar ni poner nodos
       boton.setAttribute('aria-label',grupos[k]?'Ir a '+nombres[k]:'Barrio '+accion.toLowerCase());
     }
   }
@@ -147,7 +160,7 @@ function montar(evento){
   }
   function ir(i){
     if(!grupos[i])return;
-    parar();
+    tocado=true;parar();
     elegir(i);pedido=i;
     const g=grupos[i], inicio=box.scrollTop, r=box.getBoundingClientRect(), p=g.getBoundingClientRect();
     const escala=r.height/box.offsetHeight;
@@ -171,7 +184,7 @@ function montar(evento){
     paso(t0);
   }
   function soltar(){
-    parar();grupos.forEach(g=>g.removeAttribute('data-destino'));leer();
+    tocado=true;parar();grupos.forEach(g=>g.removeAttribute('data-destino'));leer();
   }
   box.addEventListener('scroll',leer,{passive:true,signal});
   for(const evento of ['pointerdown','touchstart','wheel','keydown']){
@@ -187,14 +200,37 @@ function montar(evento){
   const recordado=regreso?.barrio!=null ? grupos.findIndex(g=>g.dataset.barrio===regreso.barrio) : nombres.indexOf(seleccion);
   elegir(recordado>=0 ? recordado : Math.max(0,actual));
   pedido=activo;
-  const visibles=new IntersectionObserver(entries=>{
-    for(const e of entries){
-      e.target.toggleAttribute('data-visible',e.isIntersecting);
-      if(e.isIntersecting&&!e.target.hasAttribute('data-entro')){
-        e.target.setAttribute('data-entro','');
-        if(!quieto())e.target.setAttribute('data-animar','');
+  // Mientras el mapa se desliza no arranca ni sigue ninguna animación: se retoman al frenar.
+  // La entrada de los locales es sólo para los barrios que se ven al abrir.
+  const asomados=new Map();
+  let frenado=null, deslizo=false;
+  function mostrar(){
+    for(const [g,visible] of asomados){
+      g.toggleAttribute('data-visible',visible);
+      if(visible&&!g.hasAttribute('data-entro')){
+        g.setAttribute('data-entro','');
+        if(!deslizo&&!quieto())g.setAttribute('data-animar','');
       }
     }
+    asomados.clear();
+  }
+  function frenar(){
+    frenado=null;
+    box.removeAttribute('data-desliza');
+    mostrar();
+  }
+  let ultimoTope=0;
+  box.addEventListener('scroll',()=>{
+    // Ubicar el mapa al abrirlo también avisa como un deslizamiento.
+    if(mapa.classList.contains('off')||performance.now()-abierto<250&&!tocado){ultimoTope=box.scrollTop;return;}
+    if(Math.abs(box.scrollTop-ultimoTope)<1)return;
+    ultimoTope=box.scrollTop;deslizo=true;
+    if(frenado===null)box.setAttribute('data-desliza','');
+    clearTimeout(frenado);frenado=setTimeout(frenar,140);
+  },{passive:true,signal});
+  const visibles=new IntersectionObserver(entries=>{
+    for(const e of entries)asomados.set(e.target,e.isIntersecting);
+    if(frenado===null)mostrar();
   },{root:box,threshold:.025});
   grupos.forEach(g=>visibles.observe(g));
   const preferencias=new MutationObserver(()=>{
@@ -206,8 +242,40 @@ function montar(evento){
   preferencias.observe(root,{attributes:true,attributeFilter:['data-effects','data-motion']});
   seguimiento=()=>{
     preferencias.disconnect();
-    abortar.abort();parar();cancelAnimationFrame(frame);visibles.disconnect();nav.remove();
+    abortar.abort();parar();cancelAnimationFrame(frame);clearTimeout(frenado);box.removeAttribute('data-desliza');visibles.disconnect();nav.remove();
   };
 }
-mapa.addEventListener('armar-cuadras',montar);
-if(box.querySelector('.journey-barrio[data-barrio]'))montar();
+// Los barrios fuera de la vista no se calculan (content-visibility en barrios.css). Para que el recorrido mida lo
+// mismo de entrada, reservan el alto de un barrio ya dibujado.
+let anchoMedido=0;
+function reservar(){
+  const g=box.querySelector('.journey-barrio:not([data-current])');
+  if(!g||!box.clientWidth)return;
+  anchoMedido=box.clientWidth;
+  g.style.contentVisibility='visible';
+  const alto=g.offsetHeight;
+  g.style.contentVisibility='';
+  if(alto)box.style.setProperty('--alto-barrio',alto+'px');
+}
+new ResizeObserver(()=>{if(box.clientWidth!==anchoMedido)reservar();}).observe(box);
+mapa.addEventListener('armar-cuadras',e=>{
+  const nuevo=!box.querySelector('.panorama');
+  montar(e);
+  if(nuevo)reservar();
+});
+// Con el inicio quieto se deja armado el mapa, así abre enseguida.
+const inicio=document.getElementById('home');
+let armado=null, esperas=0;
+function adelantar(){
+  clearTimeout(armado);
+  if(inicio.classList.contains('off'))return;
+  // Después del tablero 3D, para no sumarse a su carga.
+  armado=setTimeout(()=>{
+    if(!window.__g3d&&++esperas<4){adelantar();return;}
+    const armar=()=>{if(!inicio.classList.contains('off')&&!document.hidden)mapa.dispatchEvent(new Event('preparar'));};
+    if(window.requestIdleCallback)requestIdleCallback(armar,{timeout:3000});else armar();
+  },1800);
+}
+new MutationObserver(adelantar).observe(inicio,{attributes:true,attributeFilter:['class']});
+adelantar();
+if(box.querySelector('.journey-barrio[data-barrio]')){montar();reservar();}

@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { copa } from './luz.js';
 import { abrir } from './abrir.js';
 import { sinPlaca } from './placa.js';
+import { cargarTextura, ceder } from './textura.js';
 
 const RAIZ = new URL('./', import.meta.url).href;
 const DIR = RAIZ + 'modelo/inicio3d/';
@@ -24,7 +25,6 @@ try {
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.setClearColor(0x0e1633);
 const anis = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-const texLoader = new THREE.TextureLoader();
 const escena = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera();
 cam.matrixAutoUpdate = true;
@@ -123,7 +123,7 @@ async function cargarArmado(o) {
   await Promise.all(M.piezas.map(async (p) => {
     const [buf, tex] = await Promise.all([
       fetch(dir + p.n + '.bin').then(abrir),
-      new Promise((res, rej) => texLoader.load(dir + p.n + '.webp', res, undefined, rej)),
+      cargarTextura(dir + p.n + '.webp'),
     ]);
     const pos = new Float32Array(buf, 0, p.v * 3), uv = new Float32Array(buf, p.v * 12, p.v * 2), idx = new Uint32Array(buf, p.v * 20, p.i);
     const g = new THREE.BufferGeometry();
@@ -131,7 +131,7 @@ async function cargarArmado(o) {
     g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     g.setIndex(new THREE.BufferAttribute(idx, 1));
     g.computeBoundingSphere();
-    tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false; tex.anisotropy = anis;
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = anis;
     tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true;
     const mat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, transparent: !p.opaco, alphaTest: p.opaco ? 0 : 0.02, depthWrite: true });
     solDePlaza(mat,p.n);
@@ -154,6 +154,12 @@ async function cargarArmado(o) {
   vivos.hojas.sort((a,b)=>a.position.z-b.position.z);
   if(!vivos.pajaros.length) vivos.volar=bandada(M,grupo);
   escena.add(grupo);
+  // Subir las imágenes de a una y armar los materiales antes de mostrar la plaza. Hasta entonces se ve la ilustración.
+  for (const p of grupo.children.slice()) {
+    p.traverse(m=>{ if(m.material?.map) renderer.initTexture(m.material.map); });
+    await ceder();
+  }
+  await renderer.compileAsync(grupo,cam,escena);
   return { M, grupo, vivos };
 }
 
@@ -165,8 +171,9 @@ const reducido = () => document.documentElement.dataset.motion ? document.docume
 addEventListener('pointermove', (e) => { par.tx = (e.clientX / innerWidth - .5) * 2; par.ty = (e.clientY / innerHeight - .5) * 2; }, { passive: true });
 addEventListener('deviceorientation', (e) => { if (e.gamma == null) return; par.tx = Math.max(-1, Math.min(1, e.gamma / 25)); par.ty = Math.max(-1, Math.min(1, (e.beta - 45) / 25)); }, { passive: true });
 
-// Mientras se juega, la plaza no ocupa memoria de video. Los datos quedan y Three los vuelve a subir al regresar.
+// Mientras se juega, la plaza no ocupa memoria de video. En el mapa se conserva: volver al inicio es inmediato. Los datos quedan y Three los vuelve a subir al regresar.
 let ocultaDesde = 0, suelta = false;
+const partida = document.getElementById('game');
 function soltar() {
   suelta = true;
   for (const A of Object.values(armados)) A.grupo.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); });
@@ -206,10 +213,21 @@ function asegurar(o) {
   }
   return pendientes.get(o);
 }
+// Si la placa no llega a un cuadro a tiempo, la plaza baja de a poco la cantidad de puntos que dibuja.
+let topeDpr = 2, lentos = 0, medidos = 0, racha = 0;
+function cuidarRitmo(ms) {
+  if (ms > 250 || !window.__g3d) return;   // una pausa del navegador, o el tablero todavía cargando
+  medidos++; if (ms > 24) lentos++;
+  if (medidos < 45) return;
+  racha = lentos > 15 ? racha + 1 : 0;   // dos tandas seguidas: un tirón suelto no baja la calidad
+  if (racha > 1 && topeDpr > 1) {
+    racha = 0; topeDpr = Math.max(1, Math.min(topeDpr, renderer.getPixelRatio()) - .25); medir(); }
+  medidos = lentos = 0;
+}
 function medir() {
   const r = app.getBoundingClientRect();
   const w = Math.max(1,Math.round(r.width)), h = Math.max(1,Math.round(r.height));
-  const dpr = Math.min(devicePixelRatio || 1, w > 900 ? 1.5 : 2);
+  const dpr = Math.min(devicePixelRatio || 1, w > 900 ? 1.5 : 2, topeDpr);
   if (ancho!==w || alto!==h || renderer.getPixelRatio()!==dpr) {
     ancho=w; alto=h;
     renderer.setDrawingBufferSize(w,h,dpr);
@@ -234,10 +252,13 @@ function medir() {
 const css = document.createElement('style');
 css.textContent = `#ciudad3d{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none}
 html.ciudad3d #ciudad3d{display:block}
-html.ciudad3d #app:not(:has(#home:not(.off))) #ciudad3d{display:none}
+html.ciudad3d #ciudad3d.fuera{display:none}
 #home{z-index:1}`;
 document.head.appendChild(css);
 app.prepend(lienzo);
+const verLienzo = () => lienzo.classList.toggle('fuera', home.classList.contains('off'));
+new MutationObserver(verLienzo).observe(home, { attributes: true, attributeFilter: ['class'] });
+verLienzo();
 new ResizeObserver(medir).observe(app);
 await asegurar(orientacion());
 if (q.has('ciudadcomp')) {   // superposición con la ilustración, para revisar
@@ -249,6 +270,7 @@ if (q.has('ciudadcomp')) {   // superposición con la ilustración, para revisar
 }
 
 
+let ultimo = 0, anterior = 0;
 let fps = 0, nfr = 0, t0 = performance.now(), tAnt = performance.now();
 const quieto = q.has('quieto') || sinPlaca;   // sin placa de video, la plaza se dibuja una vez y queda quieta
 let salida = null;
@@ -282,14 +304,21 @@ function cuadro(t) {
     repintar = true;
     if (!oculta || !actual) ocultaDesde = 0;
     else if (!ocultaDesde) ocultaDesde = t;
+    else if (partida.classList.contains('off')) ocultaDesde = t;
     else if (!suelta && t - ocultaDesde > 4000) soltar();
     return;
   }
   ocultaDesde = 0;
   if (suelta) { suelta = false; medir(); }
   const sinMovimiento = quieto || reducido() || document.documentElement.dataset.effects === 'light';
-  if (!repintar && sinMovimiento && salida===null) return;
-  repintar = !sinMovimiento;
+  if (!repintar && sinMovimiento && salida===null) { anterior = t; return; }
+  // La brisa y el vaivén son lentos: con la plaza quieta alcanza 1 de cada 2 cuadros. Al mover el puntero o entrar, van todos.
+  const intervalo = t - anterior; anterior = t;
+  const calma = salida === null && Math.abs(par.tx - par.x) + Math.abs(par.ty - par.y) < .02;
+  if (!repintar && calma && t - ultimo < 28) return;
+  if (!sinMovimiento && salida === null) cuidarRitmo(intervalo);
+  ultimo = t;
+  repintar = false;
   const dt = Math.min(.05, (t - tAnt) / 1000); tAnt = t;
   const k = sinMovimiento ? 0 : 1, s = k * t / 1000;
   par.x += (par.tx - par.x) * Math.min(1, dt * 2.5); par.y += (par.ty - par.y) * Math.min(1, dt * 2.5);

@@ -38,8 +38,9 @@ export function vestir(escena, texturas, materiales, cargador) {
     }
     function recorte(tex,rx=1,ry=1) {
       const t=tex.clone();
-      t.flipY=true; t.wrapS=t.wrapT=THREE.RepeatWrapping;
-      t.repeat.set(rx,ry);t.needsUpdate=true;
+      // Derecha sobre el plano: se da vuelta con las coordenadas (textura.js no permite flipY).
+      t.wrapS=t.wrapT=THREE.RepeatWrapping;
+      t.repeat.set(rx,-ry);t.offset.set(0,1);t.needsUpdate=true;
       return t;
     }
     if (i===0) {

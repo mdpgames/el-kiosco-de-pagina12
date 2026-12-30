@@ -129,7 +129,7 @@ html[data-text-size=large] #map .lvl .chapa{width:78%;left:11%;height:44%;top:51
  #map .lvl .chapa .play-label{font-size:10px!important}
 }
 /* Mientras se juega, el mapa conserva su lugar pero el navegador no vuelve a calcular sus miles de piezas */
-#app:has(#game:not(.off)) #map.off{transition:none!important;content-visibility:hidden}
+#app #map.en-partida.off{transition:none!important;content-visibility:hidden}
 html[data-motion=reduced] #map.off{visibility:hidden}
 #board .cierre.cuenta .abrir-ahora{
  position:absolute;top:84%;left:50%;transform:translate(-50%,-50%);margin:0;
@@ -183,22 +183,22 @@ html[data-motion=reduced] #map.off{visibility:hidden}
 /* Maqueta de la ciudad. El plano de atrás es fijo y la lista conserva el
    desplazamiento nativo, incluso al pasar de 10 locales a 2 grupos de 5. */
 @layer barrios {
-#app #map:has(.recorrido){
+#app #map.con-recorrido{
   --ancho-plano:1110px;--hueco:clamp(146px,20vw,220px);
   display:grid!important;grid-template-rows:auto auto minmax(0,1fr);grid-template-columns:100%;
   padding:0;isolation:isolate;
   background:radial-gradient(ellipse at 43% 44%,#28564e44 0,#071c1c50 69%,#071818c9),
    linear-gradient(#112b2ad9,#0e2828bf 13%,#0e211feb),url(plano.svg) center/460px,#315248
 }
-#app #map:has(.recorrido)>.top{
+#app #map.con-recorrido>.top{
   grid-area:1/1;max-width:var(--ancho-plano)!important;padding:7px 2% 0!important;
 }
-#app #map:has(.recorrido)>.top .sign h1{display:flex;align-items:center;gap:.38em;line-height:1!important}
-#map:has(.recorrido) .top h1::before,#map:has(.recorrido) .top h1::after{
+#app #map.con-recorrido>.top .sign h1{display:flex;align-items:center;gap:.38em;line-height:1!important}
+#map.con-recorrido .top h1::before,#map.con-recorrido .top h1::after{
   content:'';height:1.04em;width:1.4em;background:url(festejo/ramo.svg) center/contain no-repeat
 }
-#map:has(.recorrido) .top h1::after{transform:scaleX(-1)}
-#map:has(.recorrido)>#mapVidas{grid-area:2/1;align-self:center;justify-self:center;margin:3px auto 6px!important;z-index:2}
+#map.con-recorrido .top h1::after{transform:scaleX(-1)}
+#map.con-recorrido>#mapVidas{grid-area:2/1;align-self:center;justify-self:center;margin:3px auto 6px!important;z-index:2}
 #map .recorrido{
   grid-area:2/1;position:relative;display:grid;align-items:center;align-self:center;justify-self:center;
   width:min(calc(100% - 36px),calc(var(--ancho-plano) - 64px));min-height:48px;
@@ -223,17 +223,17 @@ html[data-motion=reduced] #map.off{visibility:hidden}
   width:11px;height:11px;bottom:0;background:#cc3b27;border-color:#ffde87;box-shadow:0 0 0 2px #78331c
 }
 #map .recorrido :is(.previa,.proxima){display:none}
-#map #mapScroll:has(.panorama){grid-area:3/1;max-width:var(--ancho-plano)!important;
+#map #mapScroll.con-panorama{grid-area:3/1;max-width:var(--ancho-plano)!important;
   padding:7px clamp(10px,2vw,22px) 24px!important;scroll-padding:10px 0 50px;min-width:0;
   scrollbar-color:#bf915a #11221d;overflow-x:hidden;
 }
-#map .journey-barrio:has(.panorama){
+#map .journey-barrio.con-panorama{
   --aire:clamp(96px,11vw,120px);--asfalto:44px;--marco:#aa7445;
   --laton:#ffcc75;--tela:#b18b59;
   background:#5d3b28!important;border-radius:9px!important;position:relative;isolation:isolate;
   margin:0 auto 24px!important;box-shadow:0 0 0 2px var(--marco),0 3px 0 3px #59351e,0 7px 0 2px #29180f,0 13px 13px #040d0dd9!important;
 }
-#map .journey-barrio:has(.panorama)[data-current]{--marco:#f2bf65}
+#map .journey-barrio.con-panorama[data-current]{--marco:#f2bf65}
 #map .journey-barrio .panorama{
   height:calc(var(--aire) + 37px);position:absolute;inset:0 0 auto;overflow:hidden;z-index:-1;
   pointer-events:none;isolation:isolate;border-radius:9px 9px 0 0;
@@ -261,26 +261,26 @@ html[data-motion=reduced] #map.off{visibility:hidden}
 #map .journey-barrio .panorama+.calle{top:calc(var(--aire)*.17)}
 #map .panorama+.calle .journey-summary{font-size:clamp(17px,2.63cqw,28px)!important;text-shadow:0 .08em .04em #421709}
 #map .panorama+.calle>span{font-size:clamp(13px,1.86cqw,18px)!important}
-#map .journey-barrio:has(.panorama) .journey-status{
+#map .journey-barrio.con-panorama .journey-status{
   position:absolute;z-index:2;top:calc(var(--aire)*.69);left:50%;transform:translateX(-50%);
   font:800 clamp(12px,1.75cqw,17px)/1.15 Satoshi,system-ui,sans-serif!important;color:#ffedcc;
   padding:3px 14px;border-radius:1em;background:#163331;white-space:nowrap;
   margin:0!important;box-shadow:0 2px #301a11
 }
-#map .journey-barrio:has(.panorama) .journey-levels{padding-top:var(--aire);filter:none;background:none;isolation:isolate}
-#map .journey-barrio:has(.panorama) .row{
+#map .journey-barrio.con-panorama .journey-levels{padding-top:var(--aire);filter:none;background:none;isolation:isolate}
+#map .journey-barrio.con-panorama .row{
   padding:0 0 var(--asfalto)!important;
   background:linear-gradient(0deg,#1f1c18 0%,#3d3633a8 19%,#23161066 76%,#2f190fc4 100%) bottom/100% var(--asfalto) no-repeat,
     url(../../g3d/modelo/frente/vereda.webp) bottom/42% var(--asfalto) repeat-x;
 }
-#map .journey-barrio:has(.panorama) .row::after{
+#map .journey-barrio.con-panorama .row::after{
   bottom:calc(var(--asfalto) - 10px)!important;height:10px!important;pointer-events:none;z-index:-1;
   box-shadow:0 3px 2px #160a07d9,0 5px 10px #241004ab!important
 }
-#map .journey-barrio:has(.panorama) .row:first-child{border-bottom-left-radius:9px}
-#map .journey-barrio:has(.panorama) .row:last-child{border-bottom-right-radius:9px}
-#map .journey-barrio:has(.panorama) .row .lvl{height:clamp(118px,15.6cqw,166px)}
-#map .journey-barrio:has(.panorama) .fachada::before{
+#map .journey-barrio.con-panorama .row:first-child{border-bottom-left-radius:9px}
+#map .journey-barrio.con-panorama .row:last-child{border-bottom-right-radius:9px}
+#map .journey-barrio.con-panorama .row .lvl{height:clamp(118px,15.6cqw,166px)}
+#map .journey-barrio.con-panorama .fachada::before{
   box-shadow:inset 2px 2px 1px #ffe2a0ab,inset -4px -1px 4px #3c15088c,0 -2px #683920,3px -5px 1px #41271898
 }
 #map .journey-barrio .fachada .entrada::after{
@@ -291,9 +291,9 @@ html[data-motion=reduced] #map.off{visibility:hidden}
   background:radial-gradient(circle,#fff9cb 21%,#ffc34c 32%,transparent 41%) 0 0/14.2857% 100%;
   filter:drop-shadow(0 0 2px #ff9922)
 }
-#map .journey-barrio:has(.panorama) .chapa{top:50%;height:42%;min-height:44px}
-#map .journey-barrio:has(.panorama) .chapa b{text-shadow:0 .04em .04em #2309054a!important}
-#map .journey-barrio:has(.panorama) .chapa .play-label{line-height:1.06!important}
+#map .journey-barrio.con-panorama .chapa{top:50%;height:42%;min-height:44px}
+#map .journey-barrio.con-panorama .chapa b{text-shadow:0 .04em .04em #2309054a!important}
+#map .journey-barrio.con-panorama .chapa .play-label{line-height:1.06!important}
 #map .journey-barrio .lvl .estacion{
   --guia:#ad916c;
   position:absolute;display:block;top:calc(100% + var(--asfalto)*.62);left:0;width:100%;height:3px;
@@ -314,7 +314,7 @@ html[data-motion=reduced] #map.off{visibility:hidden}
 #map .journey-barrio .lvl.cur .chapa{transform-origin:50% 18%}
 #map .journey-barrio .lvl[aria-current] .chapa{transform:scale(1.10)!important}
 #map .journey-barrio .lvl[aria-current] .chapa .icon{color:#ffdda9!important}
-#map .journey-barrio:has(.panorama) .lvl:enabled:focus-visible{outline:3px solid #ffdc75!important;outline-offset:-1px!important}
+#map .journey-barrio.con-panorama .lvl:enabled:focus-visible{outline:3px solid #ffdc75!important;outline-offset:-1px!important}
 #map .journey-barrio .lvl:enabled:hover .marquesina{transform-origin:50% 0;scale:1.02 1.12}
 #map .journey-barrio .lvl:enabled:active .chapa{translate:0 2px}
 #map .journey-barrio .lvl:enabled:active .marquesina{scale:1 .92}
@@ -335,9 +335,9 @@ html[data-motion=reduced] #map.off{visibility:hidden}
 @media(max-width:390px){
  #map .recorrido{width:98%;grid-template-columns:minmax(0,1fr) 42% minmax(0,1fr)}
  #map .recorrido :is(.previa,.proxima){font-size:clamp(11px,3.45vw,14px);gap:3px}
- #map:has(.recorrido)>#mapVidas{font-size:13px!important;max-width:41%!important}
- #app #map:has(.recorrido)>.top .sign h1{font-size:clamp(18px,6.1vw,23px)!important}
- #map:has(.recorrido) .top h1::before,#map:has(.recorrido) .top h1::after{width:1.05em}
+ #map.con-recorrido>#mapVidas{font-size:13px!important;max-width:41%!important}
+ #app #map.con-recorrido>.top .sign h1{font-size:clamp(18px,6.1vw,23px)!important}
+ #map.con-recorrido .top h1::before,#map.con-recorrido .top h1::after{width:1.05em}
 }
 @container (width < 760px){
  #map .panorama+.calle{width:56%;padding-inline:5%}
@@ -354,37 +354,43 @@ html[data-motion=reduced] #map.off{visibility:hidden}
  #map .journey-barrio .panorama .vuelo{width:12%;top:43%;left:43%}
  #map .journey-barrio .panorama .lejanos{width:180%;bottom:-6px}
  #map .journey-barrio .panorama .nube{height:80%;top:21%;width:94%}
- #map .journey-barrio:has(.panorama) .journey-status{top:51px;padding:3px 8px}
- #map .journey-barrio:has(.panorama) .journey-levels{gap:0!important;--asfalto:36px}
- #map .journey-barrio:has(.panorama) .row .lvl{height:clamp(110px,31cqw,144px)}
- #map .journey-barrio:has(.panorama) .row:first-child{border-radius:0}
- #map .journey-barrio:has(.panorama) .row:last-child{border-radius:0 0 9px 9px}
+ #map .journey-barrio.con-panorama .journey-status{top:51px;padding:3px 8px}
+ #map .journey-barrio.con-panorama .journey-levels{gap:0!important;--asfalto:36px}
+ #map .journey-barrio.con-panorama .row .lvl{height:clamp(110px,31cqw,144px)}
+ #map .journey-barrio.con-panorama .row:first-child{border-radius:0}
+ #map .journey-barrio.con-panorama .row:last-child{border-radius:0 0 9px 9px}
  #map .journey-barrio .row+.row{border-top:8px solid #654032}
  #map .journey-barrio .row+.row .lvl{--retiro:0%;background-color:#573521!important}
- #map .journey-barrio:has(.panorama) .chapa{width:78%;left:11%}
+ #map .journey-barrio.con-panorama .chapa{width:78%;left:11%}
  #map .journey-barrio .lvl .chapa b{font-size:clamp(19px,6cqw,27px)!important}
  #map .journey-barrio .lvl .estacion .colectivo{width:min(92%,63px)}
 }
 @media(max-height:450px) and (orientation:landscape){
- #app #map:has(.recorrido){grid-template-rows:56px minmax(0,1fr)}
- #map:has(.recorrido)>#mapVidas{grid-area:1/1;align-self:center;justify-self:center;font-size:13px!important;margin:0!important}
- #app #map:has(.recorrido)>.top{padding:0 8px!important}
- #app #map:has(.recorrido)>.top .sign{display:none!important}
- #app #map:has(.recorrido)>.top .cfg{grid-column:3!important}
- #map #mapScroll:has(.panorama){grid-area:2/1}
+ #app #map.con-recorrido{grid-template-rows:56px minmax(0,1fr)}
+ #map.con-recorrido>#mapVidas{grid-area:1/1;align-self:center;justify-self:center;font-size:13px!important;margin:0!important}
+ #app #map.con-recorrido>.top{padding:0 8px!important}
+ #app #map.con-recorrido>.top .sign{display:none!important}
+ #app #map.con-recorrido>.top .cfg{grid-column:3!important}
+ #map #mapScroll.con-panorama{grid-area:2/1}
  #map .recorrido{grid-area:1/1;width:calc(100% - 110px);grid-template-columns:1fr 135px 1fr}
  #map .recorrido :is(.previa,.proxima){font-size:13px}
  #map .recorrido .parada{display:none}
- #map .journey-barrio:has(.panorama){--aire:78px}
- #map .journey-barrio:has(.panorama) .row .lvl{height:110px}
- #map .journey-barrio:has(.panorama) .journey-levels{--asfalto:36px}
+ #map .journey-barrio.con-panorama{--aire:78px}
+ #map .journey-barrio.con-panorama .row .lvl{height:110px}
+ #map .journey-barrio.con-panorama .journey-levels{--asfalto:36px}
  #map .journey-barrio .panorama+.calle{height:38px;top:5px}
- #map .journey-barrio:has(.panorama) .journey-status{top:43px}
+ #map .journey-barrio.con-panorama .journey-status{top:43px}
 }
 @media(max-height:450px) and (max-width:500px){
  #map .recorrido :is(.previa,.proxima){font-size:0}
  #map .recorrido .previa::before,#map .recorrido .proxima::after{font-size:18px}
 }
+/* Los barrios que no se ven no se calculan ni se pintan. El margen de recorte deja afuera del cuadro
+   el canto de cartón, las macetas y las sombras; sin esa función (Safari) se dibuja todo, como antes. */
+@supports (overflow-clip-margin:60px) and (content-visibility:auto) {
+  #app #map .journey-barrio{content-visibility:auto;overflow-clip-margin:60px;contain-intrinsic-block-size:auto var(--alto-barrio,440px)}
+}
+#app #map [data-desliza] .journey-barrio :is(.nube,.tendido,.vuelo,.ramas,.vapor,.luceros,.faroles circle,.lvl.cur .chapa){animation-play-state:paused!important}
 @keyframes llegar-bondi{
   0%{animation-timing-function:steps(4,end);transform:translate(-161%,0) rotate(-2deg);opacity:0}
   24%{animation-timing-function:steps(6,end);opacity:1}
@@ -412,8 +418,8 @@ html:not([data-motion=reduced]):not([data-effects=light]) #map:not(.off) .journe
 }
 
 @layer barrios {
-#app #map:has(.recorrido) .recorrido button{touch-action:manipulation}
-#app #map:has(.recorrido) .top .sign h1{font-kerning:normal}
+#app #map.con-recorrido .recorrido button{touch-action:manipulation}
+#app #map.con-recorrido .top .sign h1{font-kerning:normal}
 #map [data-barrio="1"] .panorama .tendido,#map [data-barrio="3"] .panorama .tendido,
 #map [data-barrio="6"] .panorama .tendido{display:none}
 #map .panorama .ramas{
@@ -429,11 +435,11 @@ html:not([data-motion=reduced]):not([data-effects=light]) #map:not(.off) .journe
 #map .panorama .vapor{transform-box:fill-box;transform-origin:left bottom}
 #map .panorama .faroles{width:24%;top:8%;right:-.5%}
 #map .panorama .faroles circle{fill:#fff1af;stroke:#ad612e;stroke-width:1}
-#map .journey-barrio:has(.panorama) .lvl.cur{--luz:#ffdf89}
+#map .journey-barrio.con-panorama .lvl.cur{--luz:#ffdf89}
 #map .recorrido :is(.previa,.proxima):focus-visible{outline-offset:-2px!important}
-#map .journey-barrio:has(.panorama) .lvl .fachada .balcon{pointer-events:none}
-#map .journey-barrio:has(.panorama) .calle>span{white-space:nowrap}
-#map .journey-barrio:has(.panorama) .lvl:first-child .estacion .colectivo{--viaje:frenar-bondi}
+#map .journey-barrio.con-panorama .lvl .fachada .balcon{pointer-events:none}
+#map .journey-barrio.con-panorama .calle>span{white-space:nowrap}
+#map .journey-barrio.con-panorama .lvl:first-child .estacion .colectivo{--viaje:frenar-bondi}
 #map [data-barrio="7"] .panorama .vuelo,#map [data-barrio="6"] .panorama .vuelo{display:none}
 @container (width < 590px){
  #map .panorama .faroles{width:33%;top:38%}
@@ -443,8 +449,8 @@ html:not([data-motion=reduced]):not([data-effects=light]) #map:not(.off) .journe
  #map [data-barrio="6"] .panorama .astro{top:40%;right:31%}
  #map .panorama .tendido{max-height:32%}
  #map [data-barrio="2"] .panorama .tendido{transform:none}
- #map .journey-barrio:has(.panorama)[data-current] .calle>span:first-child{translate:13% 0}
- #map .journey-barrio:has(.panorama)[data-current] .calle>span:last-child{translate:-13% 0}
+ #map .journey-barrio.con-panorama[data-current] .calle>span:first-child{translate:13% 0}
+ #map .journey-barrio.con-panorama[data-current] .calle>span:last-child{translate:-13% 0}
 }
 @keyframes frenar-bondi{0%{animation-timing-function:steps(7,end);transform:translate(-67%,0) rotate(-2deg)}60%{animation-timing-function:steps(4,end);transform:translate(-46%,0) rotate(3deg)}100%{transform:translate(-50%,0)}}
 @keyframes humo-calle{from{opacity:.2;transform:scale(.5)}50%{opacity:.74}to{opacity:0;transform:translate(10px,-6px) scale(1.22)}}
@@ -464,21 +470,21 @@ html:not([data-motion=reduced]):not([data-effects=light]) #map:not(.off) .journe
 }
 @layer barrios {
   @media (orientation:portrait) and (min-width:391px) {
-    #app #map:has(.recorrido)>.top .sign h1{font-size:clamp(23px,5.8vw,48px)!important}
+    #app #map.con-recorrido>.top .sign h1{font-size:clamp(23px,5.8vw,48px)!important}
   }
   @media (orientation:landscape) and (min-width:1111px) {
-    #app #map:has(.recorrido){--ancho-plano:clamp(1110px,calc(91vw / var(--z)),1460px)}
-    #app #map .journey-barrio:has(.panorama) .row .lvl{height:clamp(161px,13.7cqw,194px)}
-    #app #map .journey-barrio:has(.panorama) .row .lvl .chapa b{font-size:clamp(28px,2.62cqw,36px)!important}
-    html[data-text-size=large] #app #map .journey-barrio:has(.panorama) .row .lvl .chapa b{font-size:clamp(32px,2.9cqw,38px)!important}
+    #app #map.con-recorrido{--ancho-plano:clamp(1110px,calc(91vw / var(--z)),1460px)}
+    #app #map .journey-barrio.con-panorama .row .lvl{height:clamp(161px,13.7cqw,194px)}
+    #app #map .journey-barrio.con-panorama .row .lvl .chapa b{font-size:clamp(28px,2.62cqw,36px)!important}
+    html[data-text-size=large] #app #map .journey-barrio.con-panorama .row .lvl .chapa b{font-size:clamp(32px,2.9cqw,38px)!important}
   }
   @media (orientation:portrait) and (min-width:620px) {
     #app #map .journey-levels{grid-template-columns:1fr!important;gap:0!important}
-    #app #map .journey-barrio:has(.panorama) .row:first-child{border-radius:0}
-    #app #map .journey-barrio:has(.panorama) .row:last-child{border-radius:0 0 9px 9px}
+    #app #map .journey-barrio.con-panorama .row:first-child{border-radius:0}
+    #app #map .journey-barrio.con-panorama .row:last-child{border-radius:0 0 9px 9px}
     #app #map .journey-barrio .row+.row{border-top:8px solid #654032}
     #app #map .journey-barrio .row+.row .lvl{--retiro:0%;background-color:#573521!important}
-    #app #map .journey-barrio:has(.panorama) .row .lvl{height:clamp(144px,23.3cqw,210px)}
+    #app #map .journey-barrio.con-panorama .row .lvl{height:clamp(144px,23.3cqw,210px)}
     #app #map .journey-barrio .lvl .chapa b{font-size:clamp(26px,4.5cqw,36px)!important}
     html[data-text-size=large] #app #map .journey-barrio .lvl .chapa b{font-size:clamp(27px,4.8cqw,38px)!important}
   }

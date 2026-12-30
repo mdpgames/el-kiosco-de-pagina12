@@ -78,7 +78,7 @@ html.g3d #board .shelf.rear::before,html.g3d #board .shelf.rear2::after{display:
 </style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kiosco</title>
-<meta name="application-version" content="0.15.5">
+<meta name="application-version" content="0.15.6">
 <link rel="preload" href="fonts/alfa-slab-one-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/oswald-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css">
@@ -2686,7 +2686,7 @@ const TUTORIAL_COPY = (() => {
     { n: 7, key: 'lives', title: 'Vidas en Aventura', text: 'Tenés 3 vidas. Perdés 1 si no ganás un nivel o si salís a medias. A las 00:00 recuperás todas.', sceneTitle: '3 vidas', alt: 'Tres corazones y la frase Todas a las 00:00.' }
   ];
   const freeze = value => { if (value && typeof value === 'object') { Object.values(value).forEach(freeze); Object.freeze(value); } return value; };
-  return freeze({ version: '0.15.5', rules, mechanics, steps });
+  return freeze({ version: '0.15.6', rules, mechanics, steps });
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = TUTORIAL_COPY;
 
@@ -4347,7 +4347,9 @@ const UI_FOCUS = (() => {
     const root = P12.prueba && $('#dbg');
     return !!(root && !root.hidden && root.contains(e));
   };
-  const controls = e => [...e.querySelectorAll('button, input, select, textarea, summary, a[href], [tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && visible(x));
+  const usable = x => !x.disabled && visible(x);
+  const all = e => [...e.querySelectorAll('button, input, select, textarea, summary, a[href], [tabindex]:not([tabindex="-1"])')];
+  const controls = e => all(e).filter(usable), first = e => all(e).find(usable);   // el primero no obliga a medir los 80 niveles
   const focus = e => {
     if (!e) return;
     e.focus({ preventScroll: true });
@@ -4386,7 +4388,7 @@ const UI_FOCUS = (() => {
       dialog = next;
       const resultTitle = next.querySelector('#rRow, .stock-grid, #masteryPracticeHub') && heading;
       if (resultTitle) resultTitle.setAttribute('tabindex', '-1');
-      if (!inDebug(document.activeElement)) focus(resultTitle || controls(next)[0] || next);
+      if (!inDebug(document.activeElement)) focus(resultTitle || first(next) || next);
     } else if (next && !next.contains(document.activeElement) && !inDebug(document.activeElement)) {
       focus(controls(next)[0] || next);
     } else if (!next && (dialog || (activeScreen && activeScreen !== active))) {
@@ -4396,7 +4398,7 @@ const UI_FOCUS = (() => {
       if (!inDebug(document.activeElement)) {
         const boardFocus = active === screens[2] && (anchor || !restore) && typeof A11Y !== 'undefined' &&
           (A11Y?.restoreFocus?.(anchor) || (!restore && A11Y?.restoreFocus?.()));
-        if (!boardFocus) focus(restore ? item : active && controls(active)[0]);
+        if (!boardFocus) focus(restore ? item : active && first(active));
       }
       returnFocus = null;
     }
@@ -4457,6 +4459,7 @@ function show(id) {
     mapa.style.transformOrigin = '';
   }
   ['#home', '#map', '#game'].forEach(s => $(s).classList.toggle('off', s !== id));
+  $('#map').classList.toggle('en-partida', id === '#game');   // el mapa no se calcula durante la partida
   UI_FOCUS.sync();
   if (VIDAS) requestAnimationFrame(VIDAS.pintar);
 }
@@ -8241,10 +8244,10 @@ PROC = (() => {
     if (breakShown || Date.now() - sessionT0 < 25 * 60000) return '';
     breakShown = true; return '<p>Llevás 25 minutos jugando.</p>';
   }
-  let mapN = 0, mapReturn = null;
+  let mapN = 0, mapReturn = null, mapHTML = '';
   function map() {
     NUBE.bajar().then(c => { if (c && !$('#map').classList.contains('off')) map(); });
-    const box = $('#mapScroll'), view = journey(), esc = JOURNEY.escape;
+    const box = $('#mapScroll');
     const visibleMap = !$('#map').classList.contains('off');
     const previous = visibleMap ? MAP_SCROLL.capture(box) : G?.mode === 'av' && mapReturn?.n === G.n ? mapReturn.position : null;
     if (!visibleMap) mapReturn = null;
@@ -8253,6 +8256,16 @@ PROC = (() => {
       field.value = G.n;
       field.oninput();
     }
+    const cambio = armarMapa(previous);
+    if (!preview && mapN && S.n > mapN) SND.play('nivel-desbloquea', { delay: .3 }); mapN = S.n;
+    show('#map'); VIDAS.pintar();
+    MAP_SCROLL.place(box, box.querySelector('.journey-barrio[data-current]'), previous);
+    if (!preview) prepare();
+    return cambio;
+  }
+  // Arma los barrios sólo si algo cambió desde la última vez. También se llama con el inicio a la vista, para abrir el mapa sin espera.
+  function armarMapa(previous = null, oculto = false) {
+    const box = $('#mapScroll'), view = journey(), esc = JOURNEY.escape;
     const lockIco = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
     const doneIco = '<svg class="icon ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
     const stars = k => `<span class="st">${[1, 2, 3].map(i => STAR(k >= i)).join('')}</span>`;
@@ -8275,7 +8288,7 @@ PROC = (() => {
         won ? (level.stars ? stars(level.stars) : doneIco) : '';
       return `<button class="tag lvl ${cls}" data-n="${n}" data-state="${state}" ${closed ? 'disabled aria-disabled="true"' : ''} ${current ? 'aria-current="step"' : ''} aria-label="${label}"><span class="fachada" aria-hidden="true"><i class="balcon"></i><i class="entrada"></i><i class="marquesina"></i></span><span class="chapa" aria-hidden="true"><b>${n}</b>${sign}</span></button>`;
     }
-    box.innerHTML = view.barrios.map(barrio => {
+    const html = view.barrios.map(barrio => {
       const id = 'barrio-' + barrio.index;
       const status = barrio.current && !view.current ? (view.complete ? '¡Completaste los 80 niveles!' : 'Llegaste al último nivel.') :
         barrio.current && !avLibre(view.current) ? 'Para Asociados' : '';
@@ -8287,16 +8300,17 @@ PROC = (() => {
         `<div class="journey-levels"><div class="row">${barrio.levels.slice(0, 5).map(tile).join('')}</div>` +
         `<div class="row">${barrio.levels.slice(5).map(tile).join('')}</div></div></section>`;
     }).join('');
+    const cambio = html !== mapHTML || !box.firstElementChild;
+    if (cambio) { box.innerHTML = html; mapHTML = html; }
+    else if (oculto) return false;
     const cur = box.querySelector('.lvl.cur');
     if (cur) cur.onclick = () => { SND.play('nivel-abierto'); play(); };
-    if (!preview && mapN && S.n > mapN) SND.play('nivel-desbloquea', { delay: .3 }); mapN = S.n;
     box.querySelectorAll('.lvl.aso').forEach(b => b.onclick = () => { SND.play('nivel-bloqueado'); exclusivo(AV_ASO); });
     box.querySelectorAll('.lvl.done, .lvl.available, .lvl.dbgopen').forEach(b => b.onclick = () => { SND.play('nivel-abierto'); replay(+b.dataset.n, MAP_SCROLL.capture(box, b)); });
     $('#map').dispatchEvent(new CustomEvent('armar-cuadras', { detail: previous }));
-    show('#map'); VIDAS.pintar();
-    MAP_SCROLL.place(box, box.querySelector('.journey-barrio[data-current]'), previous);
-    if (!preview) prepare();
+    return cambio;
   }
+  $('#map')?.addEventListener?.('preparar', () => { if ($('#map').classList.contains('off')) armarMapa(null, true); });
   function reset() { loadingId++; generationEpoch++; stopGeneration(); S = fresh(); S.resetAt = Date.now(); pending = null; lastJourney = null; mapReturn = null; if(typeof RESUME!=='undefined')RESUME.clear(); store(); NUBE.subir(); }
   // debug: el nivel actual pasa a ser n; los anteriores sin registro se habilitan con 3 estrellas sintéticas.
   function ir(n) {

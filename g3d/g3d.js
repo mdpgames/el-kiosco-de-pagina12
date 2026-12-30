@@ -19,6 +19,7 @@ import { crearAlbum } from './album.js';
 import { abrir } from './abrir.js';
 import { sinPlaca } from './placa.js';
 import { crearFachada } from './fachada.js';
+import { ceder } from './textura.js';
 
 const RAIZ = new URL('./', import.meta.url).href;
 const q = new URLSearchParams(location.search);
@@ -178,7 +179,9 @@ const ADENTRO = { fondo: new THREE.Vector3(0, 0, 1), lat_izq: new THREE.Vector3(
 
 // productos: geometría y textura de cada uno (todos con el origen en la base, mirando hacia +z)
 const PROD = {};
-gNuevos.forEach((g, k) => {
+const enMenu = () => document.getElementById('game').classList.contains('off');
+for (const [k, g] of gNuevos.entries()) {
+  if (enMenu()) await ceder();   // el menú sigue fluido mientras se arman los productos
   g.scene.traverse((o) => {
     if (!o.isMesh || PROD[NUEVOS[k]]) return;
     o.geometry.setAttribute('uvPerfil', o.geometry.attributes.uv1);
@@ -186,7 +189,7 @@ gNuevos.forEach((g, k) => {
     o.updateWorldMatrix(true, false);
     PROD[NUEVOS[k]] = { ...preparar(NUEVOS[k],o), map:o.material.map };
   });
-});
+}
 gProd3.scene.traverse((o) => {
   const n = nombreDe(o);
   if (!PROTO3.includes(n) || PROD[n]) return;

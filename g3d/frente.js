@@ -3,6 +3,7 @@
 // Modelo: prototipo3d/frente3d/frente3d.py (Blender) -> modelo/frente/frente.glb; cada pieza con su textura.
 // La persiana metálica sigue a la persiana del juego (#board .cierre): baja, rebota y sube igual, con sus sonidos.
 import * as THREE from 'three';
+import { cargarTextura, ceder } from './textura.js';
 
 import { ambientar, subdividir, lona, lamparas } from './calle.js';
 import { vestir } from './barrios.js';
@@ -68,15 +69,15 @@ function estirable(raiz) {
 }
 
 export async function crearFrente(renderer, loader) {
-  const tl = new THREE.TextureLoader();
+  const tl = new THREE.TextureLoader();   // lo que viste cada barrio
   const [gltf, info, pie] = await Promise.all([
     loader.loadAsync(DIR + 'frente.glb'),
     fetch(DIR + 'frente.json').then((r) => r.json()),
     fetch(DIR + 'piezas.json').then((r) => r.json())]);
   const texturas = {};
   await Promise.all([...new Set(Object.values(TEX))].map(async (n) => {
-    const t = await tl.loadAsync(DIR + n + '.webp');
-    t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    const t = await cargarTextura(DIR + n + '.webp');
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
     if (REPITE.includes(n)) { t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; }
     texturas[n] = t;
   }));
@@ -84,6 +85,7 @@ export async function crearFrente(renderer, loader) {
   const U = { uCopa:copa(), uDetalle:{value:1}, uT: { value: 0 }, uNube: { value: -40 }, uQuieto: { value: 0 } };
   const escena = new THREE.Scene(), escenaPersiana = new THREE.Scene();
   const mats = {};
+  await ceder();
   function material(nombre, malla) {
     const tex = TEX[nombre] ? texturas[TEX[nombre]] : null;
     const m = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, side: THREE.DoubleSide,
@@ -142,7 +144,9 @@ export async function crearFrente(renderer, loader) {
   // repeticiones y tamaño de lama de la persiana
   const persiana = partes.persiana, barra = partes.persiana_barra;
   escena.add(gltf.scene);
+  await ceder();
   const encuadrarCalle=ambientar(escena,U);
+  await ceder();
   for (const o of [persiana, barra]) { o.removeFromParent(); escenaPersiana.add(o); }
   const [a0, b0, a1, b1] = info.boca, H = info.persiana_alto;
   const texP = texturas.persiana, lamaAlto = (a1 - a0) * pie.persiana.h / pie.persiana.w;
