@@ -18,8 +18,7 @@
    El tinte se calculó a partir del verde alrededor de los textos originales.
    El marco, los eslabones y los remaches de estas placas siguen en su atlas. */
 #game:not(.off)>:is(.hud,.order,.tips,#gameVidas)::before,
-#game:not(.off)>.bottom .tag::before,
-#modal .card:not(:has(#rRow,.impreso)) button.tag:not(.red)::before{
+#game:not(.off)>.bottom .tag::before{
   background:var(--papel-oscuro)!important;
   background-blend-mode:multiply!important;
 }

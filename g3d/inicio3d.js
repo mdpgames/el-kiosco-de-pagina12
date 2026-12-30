@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { copa } from './luz.js';
 import { abrir } from './abrir.js';
-import { sinPlaca } from './placa.js';
+import { sinPlaca, modesto } from './placa.js';
 import { cargarTextura, ceder } from './textura.js';
 
 const RAIZ = new URL('./', import.meta.url).href;
@@ -168,7 +168,7 @@ let armados = {}, actual = null, ancho = 1, alto = 1;
 const par = { x: 0, y: 0, tx: 0, ty: 0 };
 const preferencia = matchMedia('(prefers-reduced-motion: reduce)');
 const reducido = () => document.documentElement.dataset.motion ? document.documentElement.dataset.motion === 'reduced' : preferencia.matches;
-addEventListener('pointermove', (e) => { par.tx = (e.clientX / innerWidth - .5) * 2; par.ty = (e.clientY / innerHeight - .5) * 2; }, { passive: true });
+addEventListener('pointermove', (e) => { if (home.classList.contains('off')) return; par.tx = (e.clientX / innerWidth - .5) * 2; par.ty = (e.clientY / innerHeight - .5) * 2; }, { passive: true });
 addEventListener('deviceorientation', (e) => { if (e.gamma == null) return; par.tx = Math.max(-1, Math.min(1, e.gamma / 25)); par.ty = Math.max(-1, Math.min(1, (e.beta - 45) / 25)); }, { passive: true });
 
 // Mientras se juega, la plaza no ocupa memoria de video. En el mapa se conserva: volver al inicio es inmediato. Los datos quedan y Three los vuelve a subir al regresar.
@@ -272,7 +272,7 @@ if (q.has('ciudadcomp')) {   // superposición con la ilustración, para revisar
 
 let ultimo = 0, anterior = 0;
 let fps = 0, nfr = 0, t0 = performance.now(), tAnt = performance.now();
-const quieto = q.has('quieto') || sinPlaca;   // sin placa de video, la plaza se dibuja una vez y queda quieta
+const quieto = q.has('quieto') || sinPlaca || modesto;   // sin placa de video, la plaza se dibuja una vez y queda quieta
 let salida = null;
 function terminar() {
   salida = null;

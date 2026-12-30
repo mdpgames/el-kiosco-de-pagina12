@@ -44,7 +44,7 @@ const FX = (() => {
   let live = 0;
   const lay = () => ARTE.fxLayer();
   const rnd = (a, b) => a + Math.random() * (b - a);
-  const pt = el => { const a = $('#app').getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: (r.left - a.left + r.width / 2) / Z, y: (r.top - a.top + r.height / 2) / Z, w: r.width / Z, h: r.height / Z }; };
+  const pt = el => { cintaAlDia(); const a = $('#app').getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: (r.left - a.left + r.width / 2) / Z, y: (r.top - a.top + r.height / 2) / Z, w: r.width / Z, h: r.height / Z }; };
   const shelfPt = i => G && G.shelfEls && G.shelfEls[i] ? pt(G.shelfEls[i]) : null;
   const add = (cls, css, kf, opt) => {
     if (live >= 140) return null;
@@ -158,10 +158,11 @@ const FX = (() => {
     undoBefore() {
       FX.resetCombo();
       document.querySelectorAll('#board .new-layer').forEach(el => el.classList.remove('new-layer'));
-      const m = new Map(); els.forEach((el, id) => m.set(id, el.getBoundingClientRect())); return m;
+      cintaAlDia(); const m = new Map(); els.forEach((el, id) => m.set(id, el.getBoundingClientRect())); return m;
     },
     undoAfter(before) {
       if (rm()) return;
+      cintaAlDia();
       els.forEach((el, id) => {
         const o = before.get(id), n = el.getBoundingClientRect();
         if (!o) return animate(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 300 });

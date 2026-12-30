@@ -130,7 +130,7 @@ function pointerHarness(scale=1,type='touch') {
   h.c.$=selector=>selector==='#board'?node:off;h.c.Z=scale;
   el.dataset??={};
   h.g.geo={vw:40,ih:60};
-  vm.runInContext(section(board,'function bxy(', 'function endDrag('),h.c);
+  vm.runInContext(section(board,'let cintaAtrasada =','// bucle de la rotativa')+section(board,'function bxy(', 'function endDrag('),h.c);
   const event=(x,id=1)=>({clientX:x,clientY:0,pointerType:type,pointerId:id,button:0,target:{closest:selector=>selector==='.it'?el:null}});
   handlers.get('pointerdown')(event(0));
   return {...h,move:(x,id=1)=>handlers.get('pointermove')(event(x,id)),up:(x,id=1)=>h.c.endDrag(event(x,id))};

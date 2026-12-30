@@ -67,6 +67,27 @@ test('la cinta automática avanza un pliego cada 1,8 s y mantiene actualizado el
   }
 });
 
+test('con el 3D activo la rotativa lleva la cuenta sin tocar el HTML, y lo pone al día cuando se lo piden', () => {
+  const h = geometry(344), { c, G } = h;
+  c.requestAnimationFrame = () => 1;
+  c.document.documentElement = new h.Element(); c.document.documentElement.classList.add('g3d'); c.document.activeElement = null;
+  h.Element.prototype.contains = () => false;
+  vm.runInContext(board.slice(board.indexOf('let lastT ='), board.indexOf('function backgroundWork()')), c);
+  const it = G.sh[11].f[0] = { id: 70, t: 'mate' };
+  const sprite = Object.assign(new h.Element(), { it, onbelt: true, shelf: 11, slot: '0', layer: 0 });
+  c.els.set(it.id, sprite);
+  c.tick(0); const x = sprite.lx, fila = G.shelfEls[11];
+  for (let t = 50; t <= 500; t += 50) c.tick(t);
+  assert.ok(sprite.lx > x); assert.ok(fila.corrida != null);
+  assert.equal(sprite.style.transform, undefined); assert.ok(!fila.style.transform);
+  c.cintaAlDia();
+  assert.equal(sprite.style.transform, `translate(${sprite.lx}px,${sprite.ly}px)`);
+  assert.equal(fila.style.transform, `translateX(${fila.corrida}px)`);
+  // El estante marcado como destino lleva una señal en HTML: ése sí se mueve en cada cuadro.
+  fila.dataset.hueco = '1'; c.tick(550);
+  assert.equal(fila.style.transform, `translateX(${fila.corrida}px)`);
+});
+
 test('en dos toques la selección viaja con el pliego y no queda una ficha invisible seleccionada', () => {
   const h = geometry(344), { c, G } = h;
   c.requestAnimationFrame = () => 1;

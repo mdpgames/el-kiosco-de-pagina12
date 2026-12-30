@@ -56,6 +56,7 @@ function harness({ belt = false } = {}) {
   });
   const helpers = part(boardCode, 'function shelfRect(', '\nfunction elFor(') +
     part(boardCode, 'function cartVisible(', '\nfunction render(') +
+    part(boardCode, 'let cintaAtrasada =', '// bucle de la rotativa') +
     part(boardCode, 'const isOpen =', '\nasync function resolveShelf(') +
     part(source('effects.js'), 'function compact()', '\nfunction checkEnd(');
   vm.runInContext(source('clock.js') + '\n' + helpers + source('belt.js'), context);

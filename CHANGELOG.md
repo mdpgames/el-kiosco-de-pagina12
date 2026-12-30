@@ -1,3 +1,9 @@
+**0.15.9 · 30/12/2026 · Más fluido en celulares modestos**
+
+- Rendimiento: en un celular lento simulado (procesador 8 veces más lento), la Partida del día pasó de 41 a 59 cuadros por segundo quieta y de 22 a 37 arrastrando. No se probó en un celular real.
+- En celulares modestos, la plaza, la calle y el mapa quedan quietos y el 3D se dibuja con un poco menos de definición.
+- Arreglado: el arte de los botones de las tarjetas se estiraba a lo ancho.
+
 **0.15.8 · 30/12/2026 · Carteles debajo del tablero**
 
 - Arreglado: en ventanas angostas, el primer cartel de obstáculos tapaba el borde de abajo del tablero de Puntos y Tiempo.

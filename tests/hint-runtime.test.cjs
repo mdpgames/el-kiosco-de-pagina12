@@ -30,6 +30,7 @@ function sandbox({blocked=false,reference=null}={}) {
     shelfRect:i=>({x:0,y:i*100,w:150,h:100}),CAMPAIGN:{version:2,forVersion:v=>v===1?{solution:()=>reference}:null},
     URL:{createObjectURL:()=>String(++serial),revokeObjectURL:url=>released.push(url)},
     setTimeout:(fn,ms)=>{timers.set(++serial,{fn,ms});return serial;},clearTimeout:id=>timers.delete(id)};
+  ctx.cintaAlDia ??= () => {};
   const api=vm.runInNewContext(runtime+'\nHINTS;',ctx);
   const request=(budget=1,repeat=null)=>api.prepare(state,budget,repeat,()=>valid,(mv,reason)=>{done.push(mv);reasons.push(reason);});
   return {api,workers,released,origin,done,reasons,timers,G,request,stale(){valid=false;}};

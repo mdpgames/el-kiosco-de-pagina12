@@ -274,7 +274,9 @@ html:not([data-motion=reduced]) #app button:enabled:active{scale:.965}
 #modal .card .body,#modal .tapa .body{padding:.7em .55em!important}
 #modal button.tag:not(.lvl){background:url(../img/carton/boton-azul.webp) center/100% 100% no-repeat!important;color:var(--tiza)!important;
   border:0!important;border-radius:10px!important;min-height:42px!important;box-shadow:none!important; font-weight:750!important}
-#modal button.tag.red{background-image:url(../img/carton/boton-rojo.webp)!important}
+/* Los botones de las tarjetas se arman por partes: las esquinas mantienen su
+   forma y sólo crece el centro, sea cual sea el ancho. */
+#modal button.tag.red{background:none!important;border:1px solid transparent!important;border-image:url(../img/carton/boton-rojo.webp) 50 fill/10px/0 round stretch!important}
 #modal .card:has(#rRow){background:url(../img/carton/modal-panel.webp) center/100% 100% no-repeat!important;
   border-radius:3%!important;padding:0!important;--crema:#482a14}
 #modal .card:has(#rRow)::before{display:none!important}
@@ -298,8 +300,10 @@ html:not([data-motion=reduced]) #app button:enabled:active{scale:.965}
 #game>.hud #hLvl{margin-left:.24em!important}
 #game>.order img{filter:drop-shadow(0 1px 1px #130804)}
 #modal .card:not(:has(#rRow)) button.tag{font-family:var(--titulo)!important;font-weight:bold!important}
-#modal .card:not(:has(#rRow)) button.tag:not(.red){background:var(--boton)!important;position:relative!important;isolation:isolate;border-radius:7%/21%!important;padding:.5em 1em .9em!important}
-#modal .card:not(:has(#rRow)) button.tag:not(.red)::before{display:block!important;content:"";position:absolute!important;inset:14% 11% 32%!important;background:var(--pintura)!important;z-index:-1;border:0!important}
+#modal .card:not(:has(#rRow)) button.tag:not(.red){background:none!important;border:1px solid transparent!important;
+  border-image:url(../img/carton/boton-placa.webp) 32 56 36 fill/11px 19px 12px/0 round stretch!important;position:relative!important;isolation:isolate;border-radius:10px!important;padding:.4em 1em .95em!important}
+#modal .card:not(:has(#rRow)) button.tag:not(.red)::before{display:block!important;content:"";position:absolute!important;inset:auto 0 14%!important;height:.5em;
+  background:url(../img/carton/boton-adorno.webp) center/auto 100% no-repeat!important;z-index:-1;border:0!important}
 /* Herrajes del atril, dos eslabones en cada unión. También sirve con solo dos acciones. */
 @media (orientation:landscape) and (min-width:480px){
   #game>.bottom .tag{overflow:visible!important}

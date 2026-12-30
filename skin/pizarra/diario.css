@@ -101,9 +101,10 @@
 #modal .card:has(>.impreso) .btns button.tag{
  font:800 1em/1.1 Satoshi,sans-serif!important;min-width:0!important;min-height:44px!important;
  color:var(--tiza)!important;letter-spacing:0!important;padding:.55em .48em!important;white-space:normal!important;
- border-radius:7px!important;flex:1.2 1 0%;background:url(../img/carton/boton-azul.webp) center/100% 100% no-repeat!important}
+ border-radius:7px!important;flex:1.2 1 0%;background:none!important;
+ border:1px solid transparent!important;border-image:url(../img/carton/boton-azul.webp) 50 fill/10px/0 round stretch!important}
 #modal .card:has(>.impreso) .btns button.tag:first-child{flex-grow:.8}
-#modal .card:has(>.impreso) .btns button.tag.red{background-image:url(../img/carton/boton-rojo.webp)!important}
+#modal .card:has(>.impreso) .btns button.tag.red{border-image-source:url(../img/carton/boton-rojo.webp)!important}
 #modal .card:has(>.impreso) .btns button.tag::before{display:none!important}
 #modal .card:has(>.impreso) .btns:has(> :nth-child(3)) .red{flex-basis:100%}
 #modal .card:has(>.impreso) .btns button.tag:focus-visible{outline:3px solid #78230c!important}

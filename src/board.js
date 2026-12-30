@@ -439,7 +439,22 @@ function setXY(el, x, y, sc) {
 }
 // Las animaciones de vender y de abrir la caja parten de --t. En la cinta se fija recién ahí: escribirla en cada cuadro
 // obligaba a recalcular el estilo de cada producto y de todo lo que tiene adentro.
-function fijarSalida(el) { if (el.onbelt) el.style.setProperty('--t', `translate(${el.lx}px,${el.ly}px)`); }
+function fijarSalida(el) { cintaAlDia(); if (el.onbelt) el.style.setProperty('--t', `translate(${el.lx}px,${el.ly}px)`); }
+// Con el 3D activo los productos y los pliegos en HTML no se ven: sólo sirven para tocar, medir y anunciar. Moverlos en cada
+// cuadro obligaba al navegador a rehacer estilos y capas sin que cambiara nada en la pantalla. Se corren las cuentas
+// (lx, ly, corrida), que es lo que lee el 3D, y el HTML se pone al día cuando alguien lo va a usar.
+let cintaAtrasada = false;
+const escribirPieza = el => { el.style.transform = `translate(${el.lx}px,${el.ly}px)${el.lsc && el.lsc !== 1 ? ` scale(${el.lsc})` : ''}`; };
+const enCinta = el => el && el.onbelt && !el.classList.contains('drag') && !el.classList.contains('pop');
+function cintaAlDia() {
+  if (!cintaAtrasada || !G?.nb || !G.shelfEls) return;
+  cintaAtrasada = false;
+  for (let i = G.nReg; i < G.sh.length; i++) {
+    const d = G.shelfEls[i];
+    if (d?.corrida != null) d.style.transform = `translateX(${d.corrida}px)`;
+    for (const row of [G.sh[i].f, ...G.sh[i].b]) for (const it of row) { const el = it && els.get(it.id); if (enCinta(el) && el.lx != null) escribirPieza(el); }
+  }
+}
 // bucle de la rotativa
 let lastT = 0, beltFrame = 0;
 function canRoll() {
@@ -482,11 +497,14 @@ function tick(t) {
     if (!vistos && d < Infinity && !drag && !G.sel) G.jump = { from: G.off, to: G.off + d, t0: t };
     else G.off = (G.off + g.beltSpeed * dt) % g.loop;
   }
-  $('#beltbar').style.backgroundPositionX = G.off + 'px';
+  const en3d = !!document.documentElement?.classList?.contains('g3d'), foco = en3d ? document.activeElement : null;
+  if (!en3d) $('#beltbar').style.backgroundPositionX = G.off + 'px';
   for (let i = G.nReg; i < G.sh.length; i++) {
     const r = shelfRect(i), d = G.shelfEls[i];
     // con transform y no con left: así el navegador no rearma la página en cada cuadro
-    d.corrida = r.x - (parseFloat(d.style.left) || 0); d.style.transform = `translateX(${d.corrida}px)`;
+    d.corrida = r.x - (parseFloat(d.style.left) || 0);
+    if (!en3d || d.dataset.hueco != null || d.classList.contains('hintdest') || d.contains(foco)) d.style.transform = `translateX(${d.corrida}px)`;
+    else cintaAtrasada = true;
     d.classList.toggle('away', !cartVisible(i));
     // Lejos del borde el tablero lo recorta: alcanza con dejarlo una vez de ese lado hasta que vuelva a entrar
     const lado = r.x + r.w * 1.5 < 0 ? -1 : r.x - r.w * .5 > g.W ? 1 : 0;
@@ -500,9 +518,10 @@ function tick(t) {
         const k = Math.min(1, (t - el.fly.t) / 320), e = 1 - Math.pow(1 - k, 3);
         if (k >= 1 || el.fly.x == null) el.fly = null; else { x = el.fly.x + (x - el.fly.x) * e; y = el.fly.y + (y - el.fly.y) * e; }
       }
-      el.lx = x; el.ly = y;
+      el.lx = x; el.ly = y; el.lsc = p.sc;
       if (lado && el.lado === lado && !el.fly) return;
-      el.lado = lado; el.style.transform = `translate(${x}px,${y}px)${p.sc !== 1 ? ` scale(${p.sc})` : ''}`;
+      el.lado = lado;
+      if (!en3d || el.classList.contains('hint') || el.classList.contains('match')) escribirPieza(el); else cintaAtrasada = true;
     }));
   }
   // En dos toques la pieza viaja con el pliego. Al arrastrar queda en la mano
@@ -743,7 +762,10 @@ $('#board').addEventListener('pointerdown', e => {
   if (G.hintPending) clearHint();
   if (G.sel && !liveFrontItem(G.sel)) clearSel();
   const p = bxy(e);
-  const el = e.target.closest('.it');
+  // Si la rotativa se movió desde la última vez, el navegador eligió el blanco con las posiciones viejas.
+  let blanco = e.target;
+  if (cintaAtrasada) { cintaAlDia(); blanco = document.elementFromPoint(e.clientX, e.clientY) || blanco; }
+  const el = blanco.closest('.it');
   const touchedShelf = el ? moveCoordinate(el.shelf) : shelfAt(p.x, p.y);
   const placing = G.sel && touchedShelf !== moveCoordinate(G.sel.shelf);
   if (!placing && reportProduct(touchedShelf, el?.layer || 0, el?.it)) return;
@@ -1019,6 +1041,7 @@ function neighbors(i) {
 function unwrap(it) {
   it.w = false; it.wasW = true; SND.play('envuelto-desata');
   const el = els.get(it.id); if (!el) return;
+  cintaAlDia();
   const img = el.querySelector('img');
   el.classList.remove('wrapped');
   img.src = SPR(it.t); img.alt = nameOf(it.t); el.dataset.t = it.t;

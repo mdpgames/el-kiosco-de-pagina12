@@ -17,7 +17,7 @@ import { crearBandeja } from './bandeja.js';
 import { crearFrente } from './frente.js';
 import { crearAlbum } from './album.js';
 import { abrir } from './abrir.js';
-import { sinPlaca } from './placa.js';
+import { sinPlaca, modesto, recordarLento } from './placa.js';
 import { crearFachada } from './fachada.js';
 import { ceder } from './textura.js';
 
@@ -493,6 +493,14 @@ function tocar(el) {
 let ultimoNumero = 0;
 const numeros = new WeakMap();
 const numero = (el) => { let n = numeros.get(el); if (!n) numeros.set(el, n = ++ultimoNumero); return n; };
+// En un celular modesto el estante de destino sólo lleva la marca del hueco (HTML): no se vuelve a dibujar en 3D al pasar.
+const clasesAntes = new WeakMap();
+function soloMarca(el, atributo) {
+  if (atributo === 'data-hueco') return true;
+  if (atributo !== 'class' || !el.classList.contains('shelf')) return false;
+  const clases = [...el.classList].filter(c => c !== 'target').join(' '), igual = clasesAntes.get(el) === clases;
+  clasesAntes.set(el, clases); return igual;
+}
 const cambios = new MutationObserver((lista) => {
   const G = K()?.G;
   for (const { target, type, attributeName, addedNodes, removedNodes } of lista) {
@@ -504,6 +512,9 @@ const cambios = new MutationObserver((lista) => {
     }
     const el = target.closest('.it,.shelf');
     if (!el) { despertar(); continue; }
+    // La pieza en la mano se mueve en cada cuadro, pero ya no está en la foto de su estante.
+    if (attributeName === 'style' && target === el && el.classList.contains('drag')) { hasta = Math.max(hasta, performance.now() + 120); continue; }
+    if (modesto && target === el && soloMarca(el, attributeName)) continue;
     // La cinta mueve sus estantes y productos en cada cuadro: eso corre la foto, no la cambia.
     if (attributeName === 'style' && target === el && (el.classList.contains('cart') || (el.onbelt && !el.fly && !el.classList.contains('drag')))) continue;
     tocar(el);
@@ -587,7 +598,17 @@ function zonaCambiada(orden, sueltos, { ox, oy, cw, ch, gw, gh, geo, todo }) {
 }
 const album = crearAlbum(renderer, cam), fachada = crearFachada(renderer);
 // Ahorro: la calle queda quieta, como foto. Empieza así sin placa de video, y se prende solo si el aparato no llega.
-let ahorro = sinPlaca;
+let ahorro = sinPlaca || modesto;
+// Puntos por píxel. En un celular modesto se empieza más abajo y, si igual no llega, se baja otro escalón.
+let topePr = modesto ? 1.5 : 2, midiendo = 0, cuadrosMedidos = 0;
+function cuidarPuntos(t, seguido) {
+  if (!modesto || !seguido) { midiendo = 0; return; }
+  if (!midiendo) { midiendo = t; cuadrosMedidos = 0; return; }
+  cuadrosMedidos++;
+  if (t - midiendo < 2000) return;
+  if (cuadrosMedidos * 1000 / (t - midiendo) < 22 && topePr > 1.25) topePr = 1.25;
+  midiendo = 0;
+}
 const estiloJuego = document.createElement('style');
 estiloJuego.textContent = 'html.g3d #board .it:not(.hint) .bob:not(.vivo){animation:none}';
 document.head.append(estiloJuego);
@@ -605,7 +626,7 @@ function detalleCalle(t,seguido) {
     lentas=hz<43 ? lentas+1 : 0;
     rapidas=hz>54 ? rapidas+1 : 0;
     if (lentas>=2) detalle=0;
-    if (lentas>=3) ahorro=true;
+    if (lentas>=3) { ahorro=true; recordarLento(); }
     if (rapidas>=6) detalle=1;
     tiempo=muestras=0;
   }
@@ -666,7 +687,7 @@ function cuadro(t) {
     if (lienzo.style.top !== tp) lienzo.style.top = tp;
     lienzo.style.width = gw + 'px'; lienzo.style.height = gh + 'px';
   }
-  const pr = Math.min(2, (devicePixelRatio || 1) * Z);
+  const pr = Math.min(topePr, (devicePixelRatio || 1) * Z);
   const sz = renderer.getSize(tamLienzo);
   const nuevoTam = renderer.getPixelRatio()!==pr || sz.x!==gw || sz.y!==gh;
 
@@ -686,10 +707,13 @@ function cuadro(t) {
   const rb = elBandeja && !elBandeja.hidden ? elBandeja.getBoundingClientRect() : null;
   const sitio = [ox, oy, cw, ch, Z, rb ? [rb.x, rb.y, rb.width, rb.height].map(Math.round) : ''].join();
   const corrido = sitio !== sitioAntes;
-  const seguido = nuevoTam || corrido || t < hasta || t < persianaHasta || vuelta !== vueltaAntes || faltanFotos || hayPista || !!gesto || (ahorro && fachada.falta(t)) || !!G.cuenta || !!G.lock?.size ||
+  const enCurso = nuevoTam || corrido || t < hasta || t < persianaHasta || faltanFotos || hayPista || !!gesto || (ahorro && fachada.falta(t)) || !!G.cuenta || !!G.lock?.size ||
     !!G.sel?.classList.contains('drag') || (corrida && conMouse) || !!(bandeja && conBandeja && bandeja.activa(G, elBandeja, t));
-  const espera = seguido ? 0 : corrida || t < vaivenHasta ? CUADRO_SUAVE : sinMovimiento || ahorro ? Infinity : CUADRO_CALLE;
+  // Si lo único que se mueve es la rotativa, en ahorro alcanza con 30 cuadros parejos: queda aire para tocar y arrastrar.
+  const seguido = enCurso || vuelta !== vueltaAntes;
+  const espera = enCurso ? 0 : seguido ? (ahorro ? CUADRO_SUAVE : 0) : corrida || t < vaivenHasta ? CUADRO_SUAVE : sinMovimiento || ahorro ? Infinity : CUADRO_CALLE;
   if (t - ultimoDibujo < espera - 4) return;
+  cuidarPuntos(t, enCurso);
   const dtDibujo = Math.min(100, t - ultimoDibujo);
   ultimoDibujo = t; vueltaAntes = vuelta; sitioAntes = sitio;
   if (nuevoTam) renderer.setDrawingBufferSize(gw,gh,pr);
@@ -730,7 +754,7 @@ function cuadro(t) {
     c.recorte.value.set(r.x * kw - gx, (r.x + r.w) * kw + gx, -(r.y + r.h) * kw - gy, -r.y * kw + gy);
     c.r = r; c.i = i;
     c.luz.uMarco.value.set(r.x*kw,-(r.y+r.h)*kw,r.w*kw,r.h*kw);
-    c.slot=d.dataset.hueco==null ? -1 : Number(d.dataset.hueco);
+    c.slot=modesto || d.dataset.hueco==null ? -1 : Number(d.dataset.hueco);
     c.luz.uDestino.value = c.slot<0 ? -2 : (geo.pad+(c.slot+.5+(1-c.slot)*.047)*geo.iw)*kw;
     // escalones de las filas de atrás
     const capas = 0;   // Nuestra regla: sólo asoma la primera fila de atrás, a oscuras, sobre el mismo piso.
@@ -799,8 +823,11 @@ function cuadro(t) {
     if (capa >= 2) { it.o.visible = it.ap.visible = false; return; }
     const {ce,cb,ci} = v;
     let op = el.style.visibility==='hidden' ? 0 : (+ce.opacity) * (+cb.opacity) * (+ci.opacity);
-    const transform = ce.transform;
-    if (v.transform!==transform) { v.transform=transform; v.mat=matriz(transform); }
+    // En la rotativa el HTML puede estar atrasado: la posición buena es la cuenta del juego (ver cintaAlDia en board.js).
+    const cinta = el.onbelt && el.lx!=null && !el.classList.contains('drag') && !el.classList.contains('pop') && !el.classList.contains('boxgone');
+    const transform = cinta ? '' : ce.transform;
+    if (cinta) { const e = el.lsc || 1; v.transform=null; v.mat=[e,0,0,e,el.lx,el.ly]; }
+    else if (v.transform!==transform) { v.transform=transform; v.mat=matriz(transform); }
     const bobTransform=cb.transform;
     if (v.bobTransform!==bobTransform) { v.bobTransform=bobTransform; v.bobMat=matriz(bobTransform); }
     const [a,b,cc,dd,e,f]=v.mat, [a2,b2,c2,d2,e2,f2]=conVaiven(it,v.bobMat,tFrame);

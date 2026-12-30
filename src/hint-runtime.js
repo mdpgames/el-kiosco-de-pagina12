@@ -47,6 +47,7 @@ const HINTS = (() => {
     // HTMLElement.slot refleja un atributo de texto incluso al asignarle un número.
     if (!el?.isConnected || el.it !== it || el.layer !== 0 || el.shelf !== a || Number(el.slot) !== sa ||
         !dest?.isConnected || !isOpen(a) || !isOpen(b) || !fits(viewAt(G.off), mv)) return false;
+    cintaAlDia();
     const bounds = $('#board').getBoundingClientRect(), origin = el.getBoundingClientRect();
     // Medir el hueco real, sin crear una segunda grilla de controles encima del tablero.
     const spot = (i, s) => {

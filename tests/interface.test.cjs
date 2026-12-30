@@ -94,7 +94,7 @@ test('la persiana suena al tocarla y los productos tapados no se pueden tomar ni
 });
 test('desenvolver actualiza producto e imagen sin depender de terminar una animación', () => {
   const image = { animate() { throw Error('No debe animar en modo reducido.'); } }, element = { querySelector: () => image, dataset: {}, classList: { remove() {} } };
-  const context = vm.createContext({ MOTION: { reduced: () => true }, SND: { play() {} }, els: new Map([[1, element]]), SPR: t => t + '.webp', nameOf: t => t });
+  const context = vm.createContext({ cintaAlDia() {}, MOTION: { reduced: () => true }, SND: { play() {} }, els: new Map([[1, element]]), SPR: t => t + '.webp', nameOf: t => t });
   vm.runInContext(section('function unwrap(', '\nfunction burst('), context);
   const item = { id: 1, t: 'mate', w: true }; context.unwrap(item);
   assert.equal(item.w, false); assert.equal(image.src, 'mate.webp'); assert.equal(image.alt, 'mate'); assert.equal(element.dataset.t, 'mate');

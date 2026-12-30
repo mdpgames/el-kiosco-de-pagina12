@@ -403,7 +403,7 @@ html[data-motion=reduced] #map.off{visibility:hidden}
 @keyframes flamear{to{transform:skewX(-5deg) scaleY(.91)}}
 @keyframes cielo-viaje{to{translate:6% 0}}
 @keyframes aves-mapa{50%{translate:13% -8%}100%{translate:24% 8%}}
-html:not([data-motion=reduced]):not([data-effects=light]) #map:not(.off) .journey-barrio[data-visible]{
+html:not([data-motion=reduced]):not([data-effects=light]):not(.modesto) #map:not(.off) .journey-barrio[data-visible]{
  & .nube{animation:cielo-viaje 14s ease-in-out infinite alternate}
  & .tendido{animation:flamear 3.8s steps(39,end) infinite alternate}
  & .vuelo{animation:aves-mapa 8s steps(40,end) infinite alternate}
@@ -455,7 +455,7 @@ html:not([data-motion=reduced]):not([data-effects=light]) #map:not(.off) .journe
 @keyframes frenar-bondi{0%{animation-timing-function:steps(7,end);transform:translate(-67%,0) rotate(-2deg)}60%{animation-timing-function:steps(4,end);transform:translate(-46%,0) rotate(3deg)}100%{transform:translate(-50%,0)}}
 @keyframes humo-calle{from{opacity:.2;transform:scale(.5)}50%{opacity:.74}to{opacity:0;transform:translate(10px,-6px) scale(1.22)}}
 @keyframes encender{to{opacity:.72}}
-html:not([data-motion=reduced]):not([data-effects=light]) #map:not(.off) .journey-barrio[data-visible]{
+html:not([data-motion=reduced]):not([data-effects=light]):not(.modesto) #map:not(.off) .journey-barrio[data-visible]{
  & .ramas{animation:flamear 4s steps(42,end) infinite alternate}
  & .vapor{animation:humo-calle 5s steps(28,end) infinite}
  & .faroles circle:nth-child(even){animation:encender 1.7s ease infinite alternate}

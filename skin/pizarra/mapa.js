@@ -81,7 +81,7 @@ function cielo(n){
 
 const mapa=document.getElementById('map'), box=document.getElementById('mapScroll');
 const root=document.documentElement;
-const quieto=()=>root.dataset.motion==='reduced'||root.dataset.effects==='light'||document.hidden;
+const quieto=()=>root.dataset.motion==='reduced'||root.dataset.effects==='light'||root.classList.contains('modesto')||document.hidden;
 let seguimiento=null;
 
 function montar(evento){
